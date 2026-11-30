@@ -7,6 +7,7 @@ import { S, changed } from "../state.js";
 import { esc, norm, toast } from "../util.js";
 import { upsertPath } from "../data.js";
 import { errorText } from "../auth.js";
+import { STAFF } from "../team.js";
 
 export const RATING_ID = "opprating";
 export const CRITERIA = [["again", "Wieder scrimmen?"], ["punctual", "Pünktlich"], ["fair", "Fair"]];
@@ -21,7 +22,7 @@ const uid = () => (S.user ? S.user.uid : "");
 const links = () => (S.team && S.team.links) || {};
 const myName = () => {
   const l = S.user ? links()[S.user.email] : "";
-  const p = l && l !== "manager" ? S.players.find((x) => x.id === l) : null;
+  const p = l && !Object.hasOwn(STAFF, l) ? S.players.find((x) => x.id === l) : null;
   return (p && p.name) || (S.user && (S.user.name || (S.user.email || "").split("@")[0])) || "";
 };
 

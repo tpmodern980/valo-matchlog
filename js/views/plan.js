@@ -19,6 +19,7 @@ import { create, change, remove, setPath, upsertPath } from "../data.js";
 import { result, oppKey } from "../stats.js";
 import { postPoll, postPlan, postRecap, postRemind, postAbsence, refreshPlanPost, planHookOn, scheduleHookOn } from "../discord.js";
 import { errorText } from "../auth.js";
+import { isStaff, staffLabel } from "../team.js";
 import { goalsPanel } from "./goals.js";
 
 // Uhrzeiten, die zur Wahl stehen: Scrim-Tage "ab 18/19/20 Uhr", Premier-Samstag Treffen 18:00 oder 18:30
@@ -84,11 +85,11 @@ function myPlayer(w) {
 }
 const byName = (a, b) => String(a.name).localeCompare(String(b.name), "de");
 const playerName = (id) => { const p = S.players.find((x) => x.id === id); return p ? p.name : ""; };
-// Feste Zuordnung Konto -> Spieler aus dem Tab "Team" (config/team.links): Spieler-ID oder "manager"
+// Feste Zuordnung Konto -> Spieler aus dem Tab "Team" (config/team.links): Spieler-ID, "manager" oder "coach"
 const links = () => (S.team && S.team.links) || {};
 const myLink = () => (S.user ? links()[S.user.email] || "" : "");
-// Managerin: als "manager" zugeordnet oder einem Staff-Eintrag im Roster (spielt nicht mit, hat aber ein Profil)
-const staff = (l) => l === "manager" || S.players.some((p) => p.id === l && p.status === "staff");
+// Managerin, Coach oder Staff-Eintrag im Roster: spielt nicht mit (js/team.js)
+const staff = isStaff;
 // Für wen zählt eine Stimme? Ist das Konto fest zugeordnet, gilt das (auch rückwirkend für alte Stimmen),
 // sonst das, was bei "Ich bin" gewählt war. null = zählt nicht (Managerin, "spiele nicht mit").
 const votePid = (v) => {
@@ -371,9 +372,9 @@ function votePanel(w) {
   const players = S.players.filter((p) => p.status !== "staff").sort((a, b) => a.name.localeCompare(b.name, "de"));
   // Ist das Konto im Tab "Team" fest zugeordnet, gibt es nichts zu wählen. Sonst "Ich bin" als Notlösung:
   // Spieler, die schon einem anderen Konto gehören, lassen sich dort nicht wählen.
-  const taken = new Set(Object.values(links()).filter((id) => id !== "manager"));
+  const taken = new Set(Object.values(links()).filter((id) => !isStaff(id)));
   const who = linked
-    ? `<p class="pv-me-fixed">${staff(linked) ? "Du bist als <b>Managerin</b> eingetragen." : `Du stimmst ab als <b>${esc(playerName(linked) || "?")}</b>.`}</p>`
+    ? `<p class="pv-me-fixed">${staff(linked) ? `Du bist als <b>${esc(staffLabel(linked))}</b> eingetragen.` : `Du stimmst ab als <b>${esc(playerName(linked) || "?")}</b>.`}</p>`
     : `<label class="field pv-me"><span>Ich bin</span>
       <select data-change="plan-me" data-week="${esc(w.id)}">
         <option value=""${me ? "" : " selected"}>Bitte wählen …</option>
@@ -382,7 +383,7 @@ function votePanel(w) {
       </select></label>`;
   let body;
   if (!me) body = '<p class="hint">Wähl zuerst aus, wer du im Roster bist. Das merkt sich die App. (Ein Admin kann dein Konto im Tab „Team“ auch fest zuordnen.)</p>';
-  else if (me === "none") body = `<p class="hint">${staff(linked) ? "Als Managerin stimmst du nicht mit ab." : "Du spielst nicht mit, deshalb gibt es für dich nichts abzustimmen."} Unten siehst du, wer wann kann.</p>`;
+  else if (me === "none") body = `<p class="hint">${staff(linked) ? `Als ${esc(staffLabel(linked))} stimmst du nicht mit ab.` : "Du spielst nicht mit, deshalb gibt es für dich nichts abzustimmen."} Unten siehst du, wer wann kann.</p>`;
   else {
     const picks = ((w.votes || {})[uid()] || {}).picks || {};
     body = `<div class="pv-days">${(w.days || []).map((day) => {

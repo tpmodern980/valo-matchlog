@@ -5,7 +5,7 @@
 import { S, changed } from "../state.js";
 import { RES_LABEL, MAPS } from "../constants.js";
 import { $, esc, norm, toast, fmtDate } from "../util.js";
-import { createTeam, addMember, removeMember, setAdmin, setDiscordHooks, setLink, setStratsDrive, setSeasons, cleanEmails, validEmail } from "../team.js";
+import { createTeam, addMember, removeMember, setAdmin, setDiscordHooks, setLink, setStratsDrive, setSeasons, cleanEmails, validEmail, STAFF, seesAll } from "../team.js";
 import { stratsOn, folderId, validKey, testDrive, loadStrats } from "../strats.js";
 import { validWebhook, validMapTarget, anyHook } from "../discord.js";
 import { deletedOf, everything, known, restore, remove, purgeTrash } from "../data.js";
@@ -69,18 +69,18 @@ function membersPanel() {
   const all = cleanEmails([...t.emails, ...t.admins]).sort((a, b) => (b === me) - (a === me) || a.localeCompare(b));
   const links = t.links || {};
   const players = S.players.slice().sort((a, b) => a.name.localeCompare(b.name, "de"));
-  // Wer ist dieses Konto? Spieler aus dem Roster oder die Managerin (für den Tab "Planung")
+  // Wer ist dieses Konto? Spieler aus dem Roster, Managerin oder Coach (für "Planung" und "Map-Pool")
   const linkOf = (email) => {
     const v = links[email] || "";
     if (S.isAdmin) {
-      const taken = new Set(Object.entries(links).filter(([e]) => e !== email).map(([, id]) => id));
+      const taken = new Set(Object.entries(links).filter(([e, id]) => e !== email && !Object.hasOwn(STAFF, id)).map(([, id]) => id));
       return `<label class="field link-pick"><span>Ist im Team</span><select data-change="team-link" data-email="${esc(email)}" aria-label="Wer ist ${esc(email)}?">
           <option value=""${v ? "" : " selected"}>– nicht zugeordnet –</option>
-          <option value="manager"${v === "manager" ? " selected" : ""}>Managerin</option>
+          ${Object.entries(STAFF).map(([k, label]) => `<option value="${k}"${v === k ? " selected" : ""}>${label}</option>`).join("")}
           ${players.map((p) => `<option value="${esc(p.id)}"${v === p.id ? " selected" : ""}${taken.has(p.id) ? " disabled" : ""}>${esc(p.name)}${taken.has(p.id) ? " (schon vergeben)" : ""}</option>`).join("")}
         </select></label>`;
     }
-    const name = v === "manager" ? "Managerin" : (players.find((p) => p.id === v) || {}).name;
+    const name = STAFF[v] || (players.find((p) => p.id === v) || {}).name;
     return name ? `<small class="link-name">${esc(name)}</small>` : "";
   };
   const rows = all.map((email) => {
@@ -199,12 +199,12 @@ function trashPanel() {
     return `<div class="roster-row"><div class="member trash-what">
         <b>${esc(matchLabel(m))}</b>
         <small><span class="tag">${esc(m.type || "Match")}</span>${esc(m.scoreUs ?? "?")}:${esc(m.scoreThem ?? "?")} ${esc(RES_LABEL[r])}${clipN ? ` · kommt mit ${plural(clipN, "Clip", "Clips")} zurück` : ""}${m.updatedAt ? ` · gelöscht ${when(m.updatedAt)}` : ""}</small></div>
-      ${restoreBtn("matches", m.id, matchLabel(m))}</div>`;
+      ${S.isAdmin ? restoreBtn("matches", m.id, matchLabel(m)) : ""}</div>`;
   };
   const playerRow = (p) => `<div class="roster-row"><div class="member trash-what">
         <b>${esc(p.name)}</b>
         <small><span class="tag">${p.status === "sub" ? "Sub" : "Stamm"}</span>${esc((p.aliases || []).join(", "))}${p.updatedAt ? ` · entfernt ${when(p.updatedAt)}` : ""}</small></div>
-      ${restoreBtn("players", p.id, p.name)}</div>`;
+      ${S.isAdmin ? restoreBtn("players", p.id, p.name) : ""}</div>`;
   const clipRow = (c) => {
     const m = known("matches", c.matchId);
     const away = !m || m.deleted;
@@ -212,7 +212,7 @@ function trashPanel() {
         <b>${esc(c.title || "Clip")}</b>
         <small>${m && !m.deleted ? `<a href="#match-${esc(m.id)}">${esc(matchLabel(m))}</a>` : esc(matchLabel(m))}${(c.notes || []).length ? ` · ${plural(c.notes.length, "Notiz", "Notizen")}` : ""}${c.updatedAt ? ` · entfernt ${when(c.updatedAt)}` : ""}</small>
         ${away ? `<small class="warn-text">${m ? "Das Match liegt auch im Papierkorb. Der Clip ist erst wieder zu sehen, wenn das Match zurück ist." : "Das Match gibt es nicht mehr."}</small>` : ""}</div>
-      ${restoreBtn("clips", c.id, c.title || "Clip")}</div>`;
+      ${S.isAdmin ? restoreBtn("clips", c.id, c.title || "Clip") : ""}</div>`;
   };
 
   const body = !allLoaded()
@@ -221,7 +221,7 @@ function trashPanel() {
       ? trashGroup("matches", "Matches", matches, matchRow) + trashGroup("players", "Spieler", players, playerRow) + trashGroup("clips", "Einzeln entfernte Clips", clips, clipRow)
       : '<p class="hint">Der Papierkorb ist leer.</p>';
   // Papierkorb leeren (nur Admins, mit Rückfrage): js/data.js purgeTrash
-  const purge = !allLoaded() || !n ? ""
+  const purge = !S.isAdmin || !allLoaded() || !n ? ""
     : purgeAsk
       ? `<div class="confirm purge"><span><b>${plural(n, "Eintrag", "Einträge")} endgültig entfernen?</b> Danach lässt sich nichts davon wiederherstellen, und es kommt auch nicht mehr ins Backup.${matches.length ? " Clips der Matches gehen mit." : ""} Lad vorher am besten ein Backup herunter (Bereich „Backups + Export“).</span>
           <button class="btn small danger solid" type="button" data-action="trash-purge">Endgültig leeren</button>
@@ -232,6 +232,7 @@ function trashPanel() {
       ${box(trashMsg, "trash-msg")}
       ${body}
       ${purge}
+      ${S.isAdmin ? "" : '<p class="hint">Nur ansehen: Wiederherstellen und Leeren dürfen nur Admins.</p>'}
       <p class="hint trash-note">Gelöschtes landet erst hier und lässt sich zurückholen. Endgültig weg ist es erst nach „Papierkorb leeren“. Clips eines gelöschten Matches stehen hier nicht einzeln: Sie kommen mit dem Match zurück. Gelöschte Clip-Notizen lassen sich nicht wiederherstellen.</p>
     </div></section>`;
 }
@@ -389,7 +390,7 @@ export function teamView() {
     ${fold("seasons", seasonsPanel())}
     ${fold("refs", refsPanel())}
     ${fold("backup", backupPanel())}
-    ${S.isAdmin ? fold("trash", trashPanel()) : '<p class="hint">Gelöschte Matches, Spieler und Clips kann ein Admin im Papierkorb wiederherstellen.</p>'}
+    ${seesAll() ? fold("trash", trashPanel()) : '<p class="hint">Gelöschte Matches, Spieler und Clips kann ein Admin im Papierkorb wiederherstellen.</p>'}
     </div>`;
 }
 
@@ -539,14 +540,14 @@ export const changes = {
     if (!S.isAdmin) return;
     const email = el.dataset.email, value = el.value;
     const links = (S.team && S.team.links) || {};
-    if (value && value !== "manager" && Object.entries(links).some(([e, id]) => e !== email && id === value)) {
+    if (value && !Object.hasOwn(STAFF, value) && Object.entries(links).some(([e, id]) => e !== email && id === value)) {
       toast("Dieser Spieler gehört schon zu einer anderen E-Mail.");
       changed();
       return;
     }
     try {
       await setLink(email, value);
-      const name = value === "manager" ? "Managerin" : (S.players.find((p) => p.id === value) || {}).name;
+      const name = STAFF[value] || (S.players.find((p) => p.id === value) || {}).name;
       toast(value ? `${email} ist jetzt ${name}.` : `Zuordnung für ${email} entfernt.`);
     } catch (e) { toast(errorText(e) || "Speichern hat nicht geklappt."); changed(); }
   },

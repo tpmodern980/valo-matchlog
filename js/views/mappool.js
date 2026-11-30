@@ -7,7 +7,7 @@
 //   { kind: "mappool", ratings: { <uid>: { email, name, stars: { <Map>: 1..5 }, ban: [<Map>], at } } }
 // Jede Stimme ist ein eigener Feldpfad (upsertPath): Gleichzeitiges Abstimmen überschreibt nichts.
 // Pool: aktive Maps aus dem Strats-Ordner in Google Drive (Ordner ohne Klammer wie "(inactiv)"), ohne Drive alle Maps.
-// Offen wie die Planung: Alle sehen, wer was gewählt hat. Stimmen der Managerin zählen nicht (Konto-Zuordnung im Tab "Team").
+// Offen wie die Planung: Alle sehen, wer was gewählt hat. Stimmen von Managerin und Coach zählen nicht (Konto-Zuordnung im Tab "Team").
 import { S, changed } from "../state.js";
 import { MAPS } from "../constants.js";
 import { esc, norm, pct, toast } from "../util.js";
@@ -17,6 +17,7 @@ import { stratsOn, stratsState, loadStrats, hasStrats, isInactive } from "../str
 import { record } from "./parts.js";
 import { stratsLink } from "./strats.js";
 import { errorText } from "../auth.js";
+import { isStaff, staffLabel } from "../team.js";
 
 export const POOL_ID = "mappool";
 const STAR = "★";
@@ -25,14 +26,14 @@ const poolDoc = () => S.weeks.find((w) => w.id === POOL_ID) || null;
 const uid = () => (S.user ? S.user.uid : "");
 const links = () => (S.team && S.team.links) || {};
 const playerName = (id) => { const p = S.players.find((x) => x.id === id); return p ? p.name : ""; };
-// Wer ist eine Stimme? Zugeordnetes Konto -> Spielername; "manager" zählt nicht; sonst der Name aus der Stimme
+// Wer ist eine Stimme? Zugeordnetes Konto -> Spielername; Managerin und Coach zählen nicht; sonst der Name aus der Stimme
 const voterOf = (v) => {
   const l = v && v.email ? links()[v.email] : "";
   if (staff(l)) return null;
   return (l && playerName(l)) || v.name || (v.email ? v.email.split("@")[0] : "?");
 };
-// Managerin: als "manager" zugeordnet oder einem Staff-Eintrag im Roster (spielt nicht mit, hat aber ein Profil)
-const staff = (l) => l === "manager" || S.players.some((p) => p.id === l && p.status === "staff");
+// Managerin, Coach oder Staff-Eintrag im Roster: spielt nicht mit (js/team.js)
+const staff = isStaff;
 const iAmManager = () => Boolean(S.user && staff(links()[S.user.email]));
 
 // Aktueller Pool: Map-Ordner aus Drive ohne "(inactiv)" (also mit "Lotus (perma bann)"), sonst alle bekannten Maps.
@@ -98,7 +99,7 @@ export function mapPoolPanel() {
 
   // Eigene Stimme
   let mineHtml;
-  if (iAmManager()) mineHtml = '<p class="hint">Als Managerin stimmst du nicht mit ab. Unten siehst du, was das Team denkt.</p>';
+  if (iAmManager()) mineHtml = `<p class="hint">Als ${esc(staffLabel(links()[S.user.email]))} stimmst du nicht mit ab. Unten siehst du, was das Team denkt.</p>`;
   else {
     mineHtml = `<div class="pool-vote">${pool.map((map) => {
       const s = Number((mine.stars || {})[map]) || 0, ban = (mine.ban || []).includes(map);

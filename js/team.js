@@ -7,10 +7,18 @@ import { loadDb } from "./firebase.js";
 // E-Mails immer kleingeschrieben und ohne Doppelte (die Regeln vergleichen kleingeschrieben)
 export const cleanEmails = (list) => [...new Set((Array.isArray(list) ? list : []).map((x) => String(x || "").trim().toLowerCase()).filter(Boolean))];
 export const validEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
-// Zuordnung Konto -> Spieler: E-Mail kleingeschrieben, nur Einträge mit Spieler-ID oder "manager"
+// Zuordnung Konto -> Spieler: E-Mail kleingeschrieben, nur Einträge mit Spieler-ID oder einer Rolle aus STAFF
 export const cleanLinks = (v) => (v && typeof v === "object" && !Array.isArray(v)
   ? Object.fromEntries(Object.entries(v).map(([k, id]) => [String(k).trim().toLowerCase(), typeof id === "string" ? id : ""]).filter(([k, id]) => k && id))
   : {});
+// Konten ohne Spieler im Roster (Wert in links statt einer Spieler-ID). Wunsch Tim, 30.11.2026: Coach dazu.
+export const STAFF = { manager: "Managerin", coach: "Coach" };
+// Spielt nicht mit: Managerin, Coach oder ein Staff-Eintrag im Roster (mit Profil). Stimmt in Planung und Map-Pool nicht ab.
+export const isStaff = (l) => Boolean(l) && (Object.hasOwn(STAFF, l) || S.players.some((p) => p.id === l && p.status === "staff"));
+export const staffLabel = (l) => STAFF[l] || "Staff";
+const myLink = () => (S.user && S.team && S.team.links ? S.team.links[S.user.email] || "" : "");
+// Sieht alles, auch den Papierkorb (nur ansehen): Admins und Staff, also auch der Coach. Ändern dürfen nur Admins.
+export const seesAll = () => S.isAdmin || isStaff(myLink());
 // Webhooks pro Map: nur Einträge mit Text behalten
 const cleanHooks = (v) => (v && typeof v === "object" && !Array.isArray(v)
   ? Object.fromEntries(Object.entries(v).filter(([k, url]) => k && typeof url === "string" && url.trim()).map(([k, url]) => [k, url.trim()]))
@@ -54,8 +62,8 @@ export async function watchTeam(email, cb) {
       // discordSchedule: eigener Kanal nur für Umfrage und Wochenplan (z. B. #scrim-zeiten, Wunsch Tim, 22.11.2026).
       // Leer = die gehen auch in den Planungs-Kanal. Ziele, Rückblick und Steckbrief bleiben im Planungs-Kanal.
       discordSchedule: typeof d.discordSchedule === "string" ? d.discordSchedule : "",
-      // links: { "<email>": "<playerId>" | "manager" }: Wer ist welches Konto (Tab "Team"). Damit stimmt im Tab
-      // "Planung" jeder automatisch als er selbst ab; "manager" = Managerin, stimmt nicht mit ab (Wunsch Tim, 19.11.2026)
+      // links: { "<email>": "<playerId>" | "manager" | "coach" }: Wer ist welches Konto (Tab "Team"). Damit stimmt im Tab
+      // "Planung" jeder automatisch als er selbst ab; "manager" und "coach" stimmen nicht mit ab (Wunsch Tim, 19.11. und 30.11.2026)
       links: cleanLinks(d.links),
       // Strats aus Google Drive (Tab "Strats", js/strats.js, Wunsch Tim, 22.11.2026): ID des Ordners und API-Schlüssel.
       // Stehen hier statt im öffentlichen Repo, damit niemand den Ordner über GitHub findet.
@@ -125,7 +133,7 @@ export async function removeMember(email) {
   await F.updateDoc(ref, { emails: F.arrayRemove(email), admins: F.arrayRemove(email), links, updatedAt: F.serverTimestamp() });
 }
 
-// Konto einem Spieler zuordnen (value = Spieler-ID), als Managerin markieren ("manager") oder lösen (""). Nur Admins.
+// Konto einem Spieler zuordnen (value = Spieler-ID), als Managerin oder Coach markieren ("manager", "coach") oder lösen (""). Nur Admins.
 // Geschrieben wird die ganze Liste (E-Mails enthalten Punkte, die Firestore sonst als Feldpfad lesen würde).
 export async function setLink(email, value) {
   const links = { ...((S.team && S.team.links) || {}) };

@@ -20,6 +20,7 @@ export const isConfigured = Boolean(cfg.firebase.apiKey && cfg.firebase.projectI
 // Vorschau mit Beispieldaten: index.html?demo=1 (nichts wird gespeichert, Firebase wird nicht geladen).
 // Die Seiten rund um die Anmeldung lassen sich einzeln ansehen:
 // ?demo=login, ?demo=verify, ?demo=blocked, ?demo=offline, ?demo=team-setup
+// ?demo=coach zeigt die App so, wie der Coach sie sieht (kein Admin)
 const params = new URLSearchParams(location.search);
 export const isDemo = params.has("demo");
 export const demoPage = params.get("demo") || "";

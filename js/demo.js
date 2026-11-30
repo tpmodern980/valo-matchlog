@@ -277,12 +277,12 @@ export function loadDemo() {
   S.demo = true;
   S.user = { uid: "demo", email: "kairo@example.com", name: "Kairo" };
   S.team = {
-    emails: ["kairo@example.com", "managerin@example.com", "mats@example.com", "lumo@example.com", "feli@example.com", "brix@example.com", "zeno@example.com"],
+    emails: ["kairo@example.com", "managerin@example.com", "mats@example.com", "lumo@example.com", "feli@example.com", "brix@example.com", "zeno@example.com", "coach@example.com"],
     admins: ["kairo@example.com", "managerin@example.com"],
     // Wer welches Konto ist (Tab "Team"): die Spieler und die Managerin
     links: {
       "kairo@example.com": "pdemo1", "mats@example.com": "pdemo2", "lumo@example.com": "pdemo3",
-      "feli@example.com": "pdemo4", "brix@example.com": "pdemo5", "zeno@example.com": "pdemo6", "managerin@example.com": "pdemo8",
+      "feli@example.com": "pdemo4", "brix@example.com": "pdemo5", "zeno@example.com": "pdemo6", "managerin@example.com": "pdemo8", "coach@example.com": "coach",
     },
     // Tab "Strats": erfundener Drive-Ordner mit gezeichneten Beispielbildern (js/strats.js, demoFiles)
     stratsFolder: "demo-root", stratsKey: "demo",
@@ -290,4 +290,9 @@ export function loadDemo() {
     seasons: [{ name: "V26 Act 5", start: daysAgo(70) }, { name: "V26 Act 6", start: daysAgo(26) }],
   };
   S.isAdmin = true;
+  // ?demo=coach: als Coach angemeldet (sieht alles, darf aber nichts verwalten)
+  if (new URLSearchParams(location.search).get("demo") === "coach") {
+    S.user = { uid: "demo-coach", email: "coach@example.com", name: "Coach" };
+    S.isAdmin = false;
+  }
 }

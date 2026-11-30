@@ -8,6 +8,7 @@ import { AGENTS, ROLES } from "../constants.js";
 import { esc, toast } from "../util.js";
 import { change } from "../data.js";
 import { errorText } from "../auth.js";
+import { STAFF } from "../team.js";
 
 const SIDE = 160;
 let editing = null;      // Spieler-ID, deren Profil gerade bearbeitet wird
@@ -16,7 +17,7 @@ let busy = false;
 window.addEventListener("hashchange", () => { editing = null; pic = undefined; });
 
 const links = () => (S.team && S.team.links) || {};
-export const myPlayerId = () => { const l = S.user ? links()[S.user.email] : ""; return l && l !== "manager" ? l : ""; };
+export const myPlayerId = () => { const l = S.user ? links()[S.user.email] : ""; return l && !Object.hasOwn(STAFF, l) ? l : ""; };
 export const canEdit = (p) => Boolean(p && (S.isAdmin || myPlayerId() === p.id));
 
 // Riot-ID "Name#Tag": Name 3–16 Zeichen, Tag 3–5 Buchstaben/Ziffern
