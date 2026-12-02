@@ -147,7 +147,7 @@ export function availableFor(w, e) {
     seen.add(pid);
     if (picks.includes(slot) && S.players.some((p) => p.id === pid && p.status !== "staff")) ids.add(pid);
   }
-  const rank = (id) => ((S.players.find((p) => p.id === id) || {}).status === "sub" ? 1 : 0);
+  const rank = (id) => ({ sub: 1, trial: 2 }[(S.players.find((p) => p.id === id) || {}).status] || 0);   // Stamm, dann Subs, dann Trials
   return [...ids].sort((a, b) => rank(a) - rank(b) || playerName(a).localeCompare(playerName(b), "de"));
 }
 // { ids, manual, need, avail, noSlot }: need = true, wenn mehr als 5 können und noch keiner gewählt hat;

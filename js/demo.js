@@ -100,6 +100,8 @@ export function loadDemo() {
   const gone = (days) => ({ deleted: true, updatedAt: now - days * 86400000 });
   setLocal("players", [
     ...PLAYERS.map(({ skill, agents, ...p }) => ({ ...p, active: true, deleted: false })),
+    // Trial (seit 02.12.2026): ein Probespieler ohne Matches
+    { id: "pdemo9", name: "Rook", aliases: ["Rook#try"], role: "Initiator", role2: null, status: "trial", trialSince: new Date(now - 3 * 86400000).toISOString().slice(0, 10), active: true, createdAt: now - 3 * 86400000, createdBy: null, deleted: false },
     // Staff (seit 22.11.2026): die Managerin mit Profil, spielt nicht mit
     { id: "pdemo8", name: "Mira", aliases: ["Mira#mgr"], role: "Flex", role2: null, status: "staff", riotId: "Mira#mgr", active: true, createdAt: now - 60 * 86400000, createdBy: null, deleted: false },
     { id: "pdemo7", name: "Nox", aliases: ["nox#old"], role: "Duelist", role2: null, status: "sub", active: true, createdAt: now - 90 * 86400000, createdBy: null, ...gone(20) },

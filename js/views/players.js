@@ -47,21 +47,24 @@ function owner(text, exceptId) {
 
 const option = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(label)}</option>`;
 // Jeder Spieler hat eine Rolle und auf Wunsch eine zweite (role2, sonst null)
+// Status im Roster: Stamm, Trial (Probespieler, seit 02.12.2026), Sub, Staff (spielt nicht mit)
+const STATUSES = [["stamm", "Stammspieler"], ["trial", "Trial (Probespieler)"], ["sub", "Sub"], ["staff", "Staff (spielt nicht mit)"]];
+const STATUS_DONE = { stamm: "ist jetzt Stammspieler", trial: "ist jetzt Trial", sub: "ist jetzt Sub", staff: "ist jetzt Staff (spielt nicht mit)" };
 const roleTags = (p) => [p.role, p.role2].filter(Boolean).map((r) => `<span class="tag">${esc(r)}</span>`).join("");
 
 function editor(p) {
   const id = esc(p.id);
   const aliases = (p.aliases || []).map((a) => `<li class="alias"><span>${esc(a)}</span>
       <button class="alias-x" type="button" data-action="roster-alias-remove" data-id="${id}" data-alias="${esc(a)}" aria-label="${esc(a)} entfernen" title="Entfernen">×</button></li>`).join("");
-  // Verschieben: in jede der beiden anderen Gruppen
-  const MOVE = { stamm: "Zum Stamm verschieben", sub: "Zu den Subs verschieben", staff: "Zum Staff (spielt nicht mit)" };
-  const cur = p.status === "sub" || p.status === "staff" ? p.status : "stamm";
+  // Status jederzeit ändern (Wunsch Tim, 02.12.2026: Trials eintragen und später übernehmen)
+  const cur = STATUSES.some(([k]) => k === p.status) ? p.status : "stamm";
   const tools = asking
     ? `<div class="confirm"><span>${esc(p.name)} aus dem Roster nehmen? Alte Matches behalten den Namen.</span>
         <button class="btn small danger solid" type="button" data-action="roster-remove" data-id="${id}">Entfernen</button>
         <button class="btn small" type="button" data-action="roster-cancel">Abbrechen</button></div>`
     : `<div class="actions">
-        ${Object.keys(MOVE).filter((k) => k !== cur).map((k) => `<button class="btn small" type="button" data-action="roster-status" data-id="${id}" data-status="${k}">${MOVE[k]}</button>`).join("")}
+        <label class="field status-pick"><span>Status</span><select id="status-${id}" data-change="roster-status" data-id="${id}">
+          ${STATUSES.map(([k, t]) => `<option value="${k}"${k === cur ? " selected" : ""}>${t}</option>`).join("")}</select></label>
         <button class="btn small danger" type="button" data-action="roster-ask-remove">Aus dem Roster entfernen</button>
       </div>`;
   return `<div class="prow-edit">
@@ -92,7 +95,7 @@ function row(p) {
   const open = p.id === openId;
   const names = (p.aliases || []).length ? p.aliases.map(esc).join(" · ") : "Keine Ingame-Namen eingetragen";
   return `<div class="roster-row prow${open ? " open" : ""}">
-    <div class="member"><a class="plink pl-av" href="#player-${esc(encodeURIComponent(p.id))}">${avatar(p, 28)}<b>${esc(p.name)}</b></a>${p.status === "staff" ? '<span class="tag">Staff</span>' : roleTags(p)}</div>
+    <div class="member"><a class="plink pl-av" href="#player-${esc(encodeURIComponent(p.id))}">${avatar(p, 28)}<b>${esc(p.name)}</b></a>${p.status === "staff" ? '<span class="tag">Staff</span>' : (p.status === "trial" ? '<span class="tag trial">Trial</span>' : "") + roleTags(p)}</div>
     <button class="btn small" type="button" data-action="roster-open" data-id="${esc(p.id)}" aria-expanded="${open}">${open ? "Schließen" : "Bearbeiten"}</button>
     ${open ? editor(p) : `<div class="prow-names">${names}</div>`}
   </div>`;
@@ -113,11 +116,12 @@ export function playersView() {
   if (openId && !find(openId)) { openId = null; asking = false; msgAt = "add"; }
 
   const sorted = S.players.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), "de"));
-  const stamm = sorted.filter((p) => p.status !== "sub" && p.status !== "staff"), subs = sorted.filter((p) => p.status === "sub");
+  const stamm = sorted.filter((p) => !["sub", "trial", "staff"].includes(p.status)), subs = sorted.filter((p) => p.status === "sub");
+  const trials = sorted.filter((p) => p.status === "trial");   // Probespieler: spielen mit, zählen in der Statistik
   const staff = sorted.filter((p) => p.status === "staff");   // z. B. die Managerin: Profil ja, Statistik nein
-  const count = `${stamm.length} Stamm · ${subs.length} ${subs.length === 1 ? "Sub" : "Subs"}${staff.length ? ` · ${staff.length} Staff` : ""}`;
+  const count = `${stamm.length} Stamm${trials.length ? ` · ${trials.length} ${trials.length === 1 ? "Trial" : "Trials"}` : ""} · ${subs.length} ${subs.length === 1 ? "Sub" : "Subs"}${staff.length ? ` · ${staff.length} Staff` : ""}`;
   const body = sorted.length
-    ? block("Stammspieler", stamm, "Noch keine Stammspieler.") + (subs.length ? block("Subs", subs, "") : "") + (staff.length ? block("Staff (spielt nicht mit)", staff, "") : "")
+    ? block("Stammspieler", stamm, "Noch keine Stammspieler.") + (trials.length ? block("Trials (Probespieler)", trials, "") : "") + (subs.length ? block("Subs", subs, "") : "") + (staff.length ? block("Staff (spielt nicht mit)", staff, "") : "")
     : '<p class="hint">Noch kein Roster. Trag unten eure Spieler mit ihren Ingame-Namen ein.</p>';
 
   const o = (v, label) => option(v, label);
@@ -126,7 +130,7 @@ export function playersView() {
         <input type="text" id="np-name" name="name" data-keep maxlength="40" autocomplete="off" placeholder="z. B. Tim"></label>
       <label class="field wide"><span>Ingame-Namen</span>
         <input type="text" id="np-aliases" name="aliases" data-keep maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="z. B. Tim#EUW, TimAlt#1234"></label>
-      <label class="field"><span>Stamm, Sub oder Staff</span><select id="np-status" name="status" data-keep data-change="roster-add-status">${o("stamm", "Stamm")}${o("sub", "Sub")}${o("staff", "Staff (z. B. Managerin, spielt nicht mit)")}</select></label>
+      <label class="field"><span>Status</span><select id="np-status" name="status" data-keep data-change="roster-add-status">${o("stamm", "Stamm")}${o("trial", "Trial (Probespieler)")}${o("sub", "Sub")}${o("staff", "Staff (z. B. Managerin, spielt nicht mit)")}</select></label>
       ${addStaff ? "" : `<label class="field"><span>Rolle</span><select id="np-role" name="role" data-keep>${ROLES.map((r) => o(r, r)).join("")}</select></label>
       <label class="field"><span>Zweite Rolle</span><select id="np-role2" name="role2" data-keep>${o("", "keine")}${ROLES.map((r) => o(r, r)).join("")}</select></label>`}
       <button class="btn primary" type="submit">Spieler hinzufügen</button>
@@ -157,16 +161,7 @@ export const actions = {
     spot("row");
     run(() => listRemove("players", el.dataset.id, "aliases", el.dataset.alias), opt);
   },
-  "roster-status": (el) => {
-    const p = find(el.dataset.id), status = ["sub", "staff"].includes(el.dataset.status) ? el.dataset.status : "stamm";
-    if (!p) return;
-    spot("row");
-    run(async () => {
-      // Vom Staff zurück zu den Spielern: Rolle "Flex", bis jemand eine wählt
-      await change("players", p.id, status !== "staff" && !p.role ? { status, role: "Flex" } : { status });
-      toast(p.name + (status === "sub" ? " ist jetzt Sub." : status === "staff" ? " ist jetzt Staff (spielt nicht mit)." : " ist jetzt Stammspieler."));
-    }, opt);
-  },
+
   "roster-ask-remove": () => { asking = true; S.msg = null; changed(); },
   "roster-cancel": () => { asking = false; changed(); },
   "roster-remove": (el) => {
@@ -181,6 +176,19 @@ export const actions = {
 
 // Auswahlfelder, die sofort speichern (data-change)
 export const changes = {
+  // Status ändern (Auswahl im aufgeklappten Spieler): Trial bekommt das Startdatum, beim Übernehmen bleibt es als Info
+  "roster-status": (el) => {
+    const p = find(el.dataset.id), status = STATUS_DONE[el.value] ? el.value : "stamm";
+    if (!p || status === (p.status || "stamm")) return;
+    spot("row");
+    run(async () => {
+      const fields = { status };
+      if (status !== "staff" && !p.role) fields.role = "Flex";   // vom Staff zurück: Rolle "Flex", bis jemand eine wählt
+      if (status === "trial") fields.trialSince = new Date().toISOString().slice(0, 10);
+      await change("players", p.id, fields);
+      toast(`${p.name} ${STATUS_DONE[status]}.`);
+    }, opt);
+  },
   // Staff gewählt: Rollen ausblenden (und wieder einblenden, wenn es doch ein Spieler ist)
   "roster-add-status": (el) => { addStaff = el.value === "staff"; changed(); },
   "roster-role": (el) => {
@@ -209,7 +217,7 @@ export const forms = {
     const aliases = splitNames(data.get("aliases"));
     const role = ROLES.includes(data.get("role")) ? data.get("role") : "Flex";
     const role2 = ROLES.includes(data.get("role2")) ? data.get("role2") : null;
-    const status = ["sub", "staff"].includes(data.get("status")) ? data.get("status") : "stamm";
+    const status = ["sub", "trial", "staff"].includes(data.get("status")) ? data.get("status") : "stamm";
     const staff = status === "staff";
     spot("add");
     if (!norm(name)) return setMsg("error", "Bitte gib einen Anzeigenamen ein.");
@@ -223,7 +231,8 @@ export const forms = {
     }
     run(async () => {
       addStaff = false;
-      await create("players", { name, aliases, role: staff ? null : role, role2: staff ? null : role2, status, active: true });
+      await create("players", { name, aliases, role: staff ? null : role, role2: staff ? null : role2, status, active: true,
+        ...(status === "trial" ? { trialSince: new Date().toISOString().slice(0, 10) } : {}) });
       // Formular leeren (die Auswahlfelder springen auf den ersten Eintrag zurück)
       for (const id of ["np-name", "np-aliases"]) { const el = $("#" + id); if (el) el.value = ""; }
       for (const id of ["np-role", "np-role2", "np-status"]) { const el = $("#" + id); if (el) el.selectedIndex = 0; }

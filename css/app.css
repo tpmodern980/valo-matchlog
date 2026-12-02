@@ -1307,3 +1307,10 @@ tr.grp th span { color: var(--muted); margin-left: 4px; font-variant-numeric: ta
 .pl-pick .check.muted { color: var(--muted); }
 .plan-form { margin-top: 12px; }
 .plan-form .field:first-child { grid-column: 1 / -1; }
+
+/* Trial (Probespieler) */
+.tag.trial { border-color: var(--draw); color: var(--draw); }
+.trial-note { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.trial-note .tag { margin-right: 4px; }
+.status-pick { min-width: 220px; margin: 0; }
+.prow-edit .actions { align-items: flex-end; }

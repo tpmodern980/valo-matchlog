@@ -174,7 +174,7 @@ export function playerStats(list, roster = S.players) {
   return [...by.values()].map((s) => ({
     ...s,
     name: s.name || "Unbekannt",
-    status: s.player ? (s.player.status === "sub" ? "sub" : "stamm") : "ex",
+    status: s.player ? (["sub", "trial"].includes(s.player.status) ? s.player.status : "stamm") : "ex",
     wr: winrate(s),
     kd: s.kdN ? s.kdK / Math.max(s.kdD, 1) : null,
     kpr: s.kprR ? s.kprK / s.kprR : null,

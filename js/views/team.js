@@ -203,7 +203,7 @@ function trashPanel() {
   };
   const playerRow = (p) => `<div class="roster-row"><div class="member trash-what">
         <b>${esc(p.name)}</b>
-        <small><span class="tag">${p.status === "sub" ? "Sub" : "Stamm"}</span>${esc((p.aliases || []).join(", "))}${p.updatedAt ? ` · entfernt ${when(p.updatedAt)}` : ""}</small></div>
+        <small><span class="tag">${{ sub: "Sub", trial: "Trial", staff: "Staff" }[p.status] || "Stamm"}</span>${esc((p.aliases || []).join(", "))}${p.updatedAt ? ` · entfernt ${when(p.updatedAt)}` : ""}</small></div>
       ${S.isAdmin ? restoreBtn("players", p.id, p.name) : ""}</div>`;
   const clipRow = (c) => {
     const m = known("matches", c.matchId);

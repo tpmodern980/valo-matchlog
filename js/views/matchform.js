@@ -60,7 +60,7 @@ function lineup() {
   const last = sortMatches(S.matches).find((m) => (m.players || []).length);
   const known = last ? last.players.filter((r) => r.name && S.players.some((p) => p.id === r.playerId)) : [];
   if (known.length) return known.slice(0, 5).map((r) => ({ playerId: r.playerId, name: r.name }));
-  return S.players.filter((p) => p.status !== "sub" && p.status !== "staff").sort(byName).slice(0, 5).map((p) => ({ playerId: p.id, name: p.name }));
+  return S.players.filter((p) => !["sub", "trial", "staff"].includes(p.status)).sort(byName).slice(0, 5).map((p) => ({ playerId: p.id, name: p.name }));
 }
 
 const snapshot = () => JSON.stringify([ed.date, ed.type, ed.opponent, ed.map, ed.us, ed.them, ed.notes, ed.good, ed.work, ed.startSide, ed.rounds,
@@ -321,6 +321,7 @@ function askHtml() {
         ${option("", "Bitte wählen …", a.choice)}
         ${option("new-stamm", "ein neuer Stammspieler", a.choice)}
         ${option("new-sub", "ein neuer Sub", a.choice)}
+        ${option("new-trial", "ein neuer Trial (Probespieler)", a.choice)}
         ${option("ex", "ein ehemaliger Spieler (zählt nicht)", a.choice)}
         ${players.length ? `<optgroup label="ein Ingame-Name von …">${players.map((p) => option("p:" + p.id, p.name, a.choice)).join("")}</optgroup>` : ""}
       </select></label>`).join("");
@@ -886,7 +887,7 @@ function save() {
   }
   const changedAsk = ask.length !== ed.ask.length || ask.some((a, i) => a.key !== ed.ask[i].key);
   ed.ask = ask;
-  const open = ask.filter((a) => !(a.choice === "new-stamm" || a.choice === "new-sub" || a.choice === "ex" || S.players.some((p) => "p:" + p.id === a.choice)));
+  const open = ask.filter((a) => !(a.choice === "new-stamm" || a.choice === "new-sub" || a.choice === "new-trial" || a.choice === "ex" || S.players.some((p) => "p:" + p.id === a.choice)));
   if (open.length) {
     S.msg = { kind: "error", text: ask.length === 1
       ? `„${ask[0].name}“ steht noch nicht im Roster. Wähl oben aus, wer das ist.`
@@ -938,7 +939,8 @@ function save() {
           const shown = clean(a.name.replace(/#.*$/, "")) || a.name;
           playerId = await create("players", {
             name: shown, aliases: shown === a.name ? [] : [a.name],
-            role: "Flex", role2: null, status: a.choice === "new-sub" ? "sub" : "stamm", active: true,
+            role: "Flex", role2: null, status: a.choice === "new-sub" ? "sub" : a.choice === "new-trial" ? "trial" : "stamm", active: true,
+            ...(a.choice === "new-trial" ? { trialSince: fields.date } : {}),
           });
         }
         for (const x of rows) if (x.key === a.key) x.playerId = playerId;

@@ -3,14 +3,23 @@ import { badgePanel } from "./badges.js";
 import { S } from "../state.js";
 import { RES_LABEL } from "../constants.js";
 import { esc, fmtDate, fmt0, fmt1, fmt2, pct } from "../util.js";
-import { filtered, playerStats, rowKey, formOf, FORM_N } from "../stats.js";
+import { filtered, playerStats, rowKey, formOf, FORM_N, result } from "../stats.js";
 import { agentPool } from "../analysis.js";
 import { profileHead, avatar } from "./profile.js";
 import { lineChart, barChart, chartTable } from "../charts.js";
 import { filterBar, record, nMatches, tiles, chartPanel, noMatches } from "./parts.js";
 
-const BLOCKS = [["stamm", "Stammspieler"], ["sub", "Subs"], ["ex", "Nicht mehr im Roster"]];
-const STATUS = { stamm: "Stammspieler", sub: "Sub", staff: "Staff", ex: "Nicht mehr im Roster" };
+const BLOCKS = [["stamm", "Stammspieler"], ["trial", "Trials"], ["sub", "Subs"], ["ex", "Nicht mehr im Roster"]];
+// Trial (Probespieler): seit wann und wie viele Matches seitdem (alle Matches, unabhängig von den Filtern)
+function trialNote(p) {
+  if (!p || p.status !== "trial") return "";
+  const since = /^\d{4}-\d{2}-\d{2}$/.test(p.trialSince || "") ? p.trialSince : "";
+  const list = S.matches.filter((m) => (!since || (m.date || "") >= since) && (m.players || []).some((r) => r.playerId === p.id));
+  const w = list.filter((m) => result(m) === "W").length;
+  return `<p class="trial-note"><span class="tag trial">Trial</span>${since ? ` seit ${esc(since.split("-").reverse().join("."))}` : ""} · ${list.length} ${list.length === 1 ? "Match" : "Matches"}${list.length ? ` (${w} gewonnen)` : ""}${S.isAdmin ? ' · Übernehmen unter Spieler → aufklappen → Status' : ""}</p>`;
+}
+
+const STATUS = { stamm: "Stammspieler", sub: "Sub", trial: "Trial (Probespieler)", staff: "Staff", ex: "Nicht mehr im Roster" };
 
 // Beste KPR zuerst, Spieler ohne Wert unten
 const byKpr = (a, b) => (b.kpr ?? -1) - (a.kpr ?? -1) || b.n - a.n || a.name.localeCompare(b.name, "de");
@@ -64,7 +73,7 @@ export function playerTable() {
   const ranked = stats.filter((s) => s.kpr !== null).sort(byKpr);
   const chart = chartPanel("KPR pro Spieler", "Kills pro Runde",
     barChart({
-      rows: ranked.map((s) => ({ label: s.name, tag: s.status === "sub" ? "Sub" : "", value: s.kpr, text: fmt2(s.kpr), tip: `${s.kprK} Kills in ${s.kprR} Runden` })),
+      rows: ranked.map((s) => ({ label: s.name, tag: s.status === "sub" ? "Sub" : s.status === "trial" ? "Trial" : "", value: s.kpr, text: fmt2(s.kpr), tip: `${s.kprK} Kills in ${s.kprR} Runden` })),
       unit: "KPR", empty: "Noch keine Werte: Für die KPR braucht ein Match den Score und die Kills.",
     }),
     chartTable(["Spieler", "Kills", "Runden", "KPR"], ranked.map((s) => [s.name, s.kprK, s.kprR, fmt2(s.kpr)])));
@@ -107,7 +116,7 @@ export function playerView(id) {
   const roles = p ? [p.role, p.role2].filter(Boolean).map((r) => `<span class="tag">${esc(r)}</span>`).join("") : "";
   const aliases = p && (p.aliases || []).length ? p.aliases.map(esc).join(" · ") : "";
   const head = `<div class="view-head"><div><div class="eyebrow">Spieler · ${STATUS[s.status]}</div><h1>${esc(s.name)}</h1>
-      ${roles || aliases ? `<p class="pmeta">${roles}${aliases}</p>` : ""}</div>
+      ${roles || aliases ? `<p class="pmeta">${roles}${aliases}</p>` : ""}${trialNote(p)}</div>
     <div class="head-side">${bar}</div></div>` + profileHead(p);
   if (!s.n) {
     return back + head + (S.matches.length && !inMatches

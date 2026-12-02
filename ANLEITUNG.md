@@ -414,6 +414,12 @@ Beim Eintragen eines Matches steht unter „Serie“ das Feld **„Wochenplan“
 - **Extra-Scrim: als neuen Termin eintragen** (mit Uhrzeit, freiwillig): Für Scrims, die nicht geplant waren. Das Match kommt als eigener Termin „Extra-Scrim“ in den Wochenplan und in den Discord-Post und nimmt keinem geplanten Termin den Platz weg.
 - **Nicht mit dem Plan verknüpfen**: z. B. für ein altes Match oder ein Spiel, das nicht in den Plan gehört.
 
+## Trials (Probespieler) und Status ändern
+
+Neue Spieler auf Probe als **Trial** eintragen: Spieler → „Spieler hinzufügen“ → Status **Trial (Probespieler)**. Beim Screenshot-Auslesen geht bei unbekannten Namen auch „ein neuer Trial“. Trials spielen ganz normal mit und zählen in der Statistik, stehen im Roster aber in einer eigenen Gruppe „Trials“ und mit dem Hinweis „Trial“. Auf ihrer Spieler-Seite steht, seit wann sie Trial sind und wie viele Matches sie seitdem gespielt (und gewonnen) haben. In die Standard-Aufstellung beim Eintragen kommen sie nicht automatisch.
+
+**Status jederzeit ändern** (Admins): Spieler → im Roster beim Spieler auf „Bearbeiten“ → Auswahl **Status**: Stammspieler, Trial, Sub oder Staff. So wird ein Trial nach der Probezeit übernommen (Stamm oder Sub) oder ein Stammspieler zum Sub.
+
 ## Startseite „Diese Woche“ (Tab „Übersicht“)
 
 Beim Öffnen zeigt ScrimStar die laufende Woche: Bilanz, Winrate, Rundendifferenz und Pistols der Woche, den nächsten Termin (falls ein Wochenplan in der App steht), den Stand der Wochenziele, die Ergebnisse der Woche und bis zu drei Erkenntnisse aus den letzten 30 Tagen. Oben: **„Match eintragen“** und **„Wochenziele“**.
