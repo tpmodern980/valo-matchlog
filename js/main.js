@@ -1,7 +1,7 @@
 // Start der App: entscheidet, welche Seite gezeigt wird, und rendert bei jeder Änderung neu.
 import { APP_NAME, isConfigured, isDemo, demoPage } from "./config.js";
 import { S, saveFilters, onChange } from "./state.js";
-import { $, esc } from "./util.js";
+import { $, esc, toast } from "./util.js";
 import { route, TAB_OF } from "./router.js";
 import { startAuth, errorText } from "./auth.js";
 import { matchesView } from "./views/matches.js";
@@ -30,6 +30,7 @@ import * as clipPages from "./views/clips.js";
 import * as comparePages from "./views/compare.js";
 import * as scoutPages from "./views/scout.js";
 import { startPwa } from "./pwa.js";
+import { autoRelink } from "./relink.js";
 
 // Darf der Nutzer die eigentliche App sehen? Nur angemeldet und freigeschaltet (oder in der Vorschau).
 const inApp = () => S.mode === "app";
@@ -121,6 +122,8 @@ function render() {
   $("#tabs").hidden = !app;
   // Admins: offene Zugangs-Anfragen beobachten (js/access.js)
   if (app && S.isAdmin) watchRequests(); else if (!app) stopRequests();
+  // Admins: ältere Matches ohne Zuordnung einmal pro Sitzung den Roster-Spielern zuordnen (js/relink.js)
+  if (app && S.isAdmin) autoRelink(toast);
   $("#menu-btn").hidden = !app;
   if (!app) setMenu(false);
   const tab = TAB_OF[r.name] || r.name;

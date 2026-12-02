@@ -48,3 +48,20 @@ export async function linkOrphans(p, { withFormer = false } = {}) {
   }
   return n;
 }
+
+// Einmal pro Sitzung bei Admins (Wunsch Tim, 02.12.2026: "mach du das"): alle Roster-Spieler durchgehen und ältere
+// Matches, in denen sie nur mit Namen oder als "ehemalig" stehen, zuordnen. Schreibt nur, wenn es etwas zu tun gibt.
+let autoDone = false;
+export async function autoRelink(toast) {
+  if (autoDone || !S.isAdmin || S.demo || !S.loaded.matches || !S.loaded.players) return;
+  autoDone = true;
+  const done = [];
+  try {
+    for (const p of S.players.filter((x) => x.status !== "staff")) {
+      if (!orphansOf(p).length) continue;
+      const n = await linkOrphans(p, { withFormer: true });
+      if (n) done.push(`${p.name} (${n})`);
+    }
+  } catch (e) { console.warn("Ältere Matches zuordnen:", e); }
+  if (done.length && toast) toast(`Ältere Matches zugeordnet: ${done.join(", ")}.`);
+}
