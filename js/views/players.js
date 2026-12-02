@@ -257,9 +257,12 @@ export const forms = {
     const twin = owner(name, id);
     if (twin) return setMsg("error", `„${name}“ steht schon im Roster${sameText(twin.name, name) ? "" : " (als Ingame-Name von " + twin.name + ")"}.`);
     const old = p.name;
+    // Der alte Name bleibt als Ingame-Name erhalten (seit 02.12.2026): Oft ist er genau der Name aus dem Spiel
+    // (z. B. "fable" -> Anzeigename "Fabian"), über den die App ihn auf Screenshots und in alten Matches erkennt
+    const keep = !sameText(old, name) && !(p.aliases || []).some((a) => sameText(a, old));
     run(async () => {
-      await change("players", id, { name });
-      toast(`${old} heißt jetzt ${name}.`);
+      await change("players", id, keep ? { name, aliases: [...(p.aliases || []), old] } : { name });
+      toast(`${old} heißt jetzt ${name}.${keep ? ` „${old}“ bleibt als Ingame-Name gespeichert.` : ""}`);
     }, opt);
   },
   "roster-alias": (form) => {
