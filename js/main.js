@@ -30,7 +30,7 @@ import * as clipPages from "./views/clips.js";
 import * as comparePages from "./views/compare.js";
 import * as scoutPages from "./views/scout.js";
 import { startPwa } from "./pwa.js";
-import { autoRelink } from "./relink.js";
+import { autoRelink, relinkAgain } from "./relink.js";
 
 // Darf der Nutzer die eigentliche App sehen? Nur angemeldet und freigeschaltet (oder in der Vorschau).
 const inApp = () => S.mode === "app";
@@ -123,7 +123,12 @@ function render() {
   // Admins: offene Zugangs-Anfragen beobachten (js/access.js)
   if (app && S.isAdmin) watchRequests(); else if (!app) stopRequests();
   // Admins: ältere Matches ohne Zuordnung einmal pro Sitzung den Roster-Spielern zuordnen (js/relink.js)
-  if (app && S.isAdmin) autoRelink(toast);
+  if (app && S.isAdmin) {
+    // Neu prüfen, sobald sich am Roster etwas ändert (Name, Ingame-Namen, Riot-ID, neuer Spieler)
+    const sig = S.players.map((p) => [p.id, p.name, (p.aliases || []).join("|"), p.riotId || "", p.status].join("~")).join("^");
+    if (sig !== render.rosterSig) { render.rosterSig = sig; relinkAgain(); }
+    autoRelink(toast);
+  }
   $("#menu-btn").hidden = !app;
   if (!app) setMenu(false);
   const tab = TAB_OF[r.name] || r.name;

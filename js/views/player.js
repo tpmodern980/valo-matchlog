@@ -18,7 +18,8 @@ function orphanNote(p) {
   const list = orphansOf(p);
   if (!list.length) return "";
   const former = list.filter((x) => x.former).length;
-  return `<div class="notice orphan"><span><b>${list.length} ${list.length === 1 ? "älteres Match" : "ältere Matches"}</b> mit dem Namen ${esc(p.name)}${(p.aliases || []).length ? " (oder einem seiner Ingame-Namen)" : ""} ${list.length === 1 ? "ist" : "sind"} noch nicht ${esc(p.name)} zugeordnet${former ? `, davon ${former} beim Eintragen als „ehemalig“ markiert` : ""}. Dort zählt er bisher nicht für ihn.</span>
+  const names = [...new Set(list.flatMap((x) => x.names))].slice(0, 4).map((n) => `„${esc(n)}“`).join(", ");
+  return `<div class="notice orphan"><span><b>${list.length} ${list.length === 1 ? "älteres Match" : "ältere Matches"}</b> mit ${names} ${list.length === 1 ? "ist" : "sind"} noch nicht ${esc(p.name)} zugeordnet${former ? `, davon ${former} beim Eintragen als „ehemalig“ markiert` : ""}. Dort zählt er bisher nicht für ihn.</span>
     <button class="btn small primary" type="button" data-action="pl-relink" data-id="${esc(p.id)}">Zuordnen</button></div>`;
 }
 
