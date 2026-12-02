@@ -1314,3 +1314,5 @@ tr.grp th span { color: var(--muted); margin-left: 4px; font-variant-numeric: ta
 .trial-note .tag { margin-right: 4px; }
 .status-pick { min-width: 220px; margin: 0; }
 .prow-edit .actions { align-items: flex-end; }
+.notice.orphan { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+.notice.orphan span { flex: 1 1 260px; }

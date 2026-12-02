@@ -418,6 +418,8 @@ Beim Eintragen eines Matches steht unter „Serie“ das Feld **„Wochenplan“
 
 Neue Spieler auf Probe als **Trial** eintragen: Spieler → „Spieler hinzufügen“ → Status **Trial (Probespieler)**. Beim Screenshot-Auslesen geht bei unbekannten Namen auch „ein neuer Trial“. Trials spielen ganz normal mit und zählen in der Statistik, stehen im Roster aber in einer eigenen Gruppe „Trials“ und mit dem Hinweis „Trial“. Auf ihrer Spieler-Seite steht, seit wann sie Trial sind und wie viele Matches sie seitdem gespielt (und gewonnen) haben. In die Standard-Aufstellung beim Eintragen kommen sie nicht automatisch.
 
+**Schon vorher mitgespielt?** Stand ein Spieler schon in Matches, bevor er ins Roster kam (nur mit Namen oder als „ehemalig“ eingetragen), zeigt seine Spieler-Seite Admins den Hinweis „… ältere Matches … noch nicht zugeordnet“ mit **„Zuordnen“**. Danach zählen diese Matches für ihn (bei Trials beginnt die Probezeit dann mit seinem ersten Match). Beim Anlegen eines Spielers oder beim Hinzufügen eines Ingame-Namens ordnet die App Matches mit genau diesem Namen gleich selbst zu.
+
 **Status jederzeit ändern** (Admins): Spieler → im Roster beim Spieler auf „Bearbeiten“ → Auswahl **Status**: Stammspieler, Trial, Sub oder Staff. So wird ein Trial nach der Probezeit übernommen (Stamm oder Sub) oder ein Stammspieler zum Sub.
 
 ## Startseite „Diese Woche“ (Tab „Übersicht“)

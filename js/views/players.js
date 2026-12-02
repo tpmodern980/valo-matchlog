@@ -8,6 +8,7 @@ import { create, change, remove, listAdd, listRemove } from "../data.js";
 import { run, setMsg, msgBox } from "./auth.js";
 import { filterBar } from "./parts.js";
 import { playerTable } from "./player.js";
+import { linkOrphans } from "../relink.js";
 
 let openId = null;      // welcher Spieler gerade zum Bearbeiten aufgeklappt ist
 let asking = false;     // Sicherheitsfrage "wirklich entfernen?" im aufgeklappten Spieler
@@ -231,13 +232,16 @@ export const forms = {
     }
     run(async () => {
       addStaff = false;
-      await create("players", { name, aliases, role: staff ? null : role, role2: staff ? null : role2, status, active: true,
+      const newId = await create("players", { name, aliases, role: staff ? null : role, role2: staff ? null : role2, status, active: true,
         ...(status === "trial" ? { trialSince: new Date().toISOString().slice(0, 10) } : {}) });
+      // Hat er schon mitgespielt (nur mit Namen eingetragen)? Diese Matches gleich ihm zuordnen
+      const fresh = S.players.find((x) => x.id === newId);
+      const linked = fresh && !staff ? await linkOrphans(fresh) : 0;
       // Formular leeren (die Auswahlfelder springen auf den ersten Eintrag zurück)
       for (const id of ["np-name", "np-aliases"]) { const el = $("#" + id); if (el) el.value = ""; }
       for (const id of ["np-role", "np-role2", "np-status"]) { const el = $("#" + id); if (el) el.selectedIndex = 0; }
       changed();
-      toast(name + " ist jetzt im Roster.");
+      toast(name + " ist jetzt im Roster." + (linked ? ` ${linked} ältere ${linked === 1 ? "Match" : "Matches"} mit diesem Namen zugeordnet.` : ""));
     }, opt);
   },
   // Anzeigename ändern (z. B. vertippt). Matches kennen den Spieler über seine ID: Der neue Name steht danach
@@ -272,6 +276,8 @@ export const forms = {
       await listAdd("players", id, "aliases", alias);
       const el = $("#alias-new-" + id);
       if (el) el.value = "";
+      const fresh = find(id);
+      if (fresh) { const n = await linkOrphans(fresh); if (n) toast(`${fresh.name}: ${n} ältere ${n === 1 ? "Match" : "Matches"} mit „${alias}“ zugeordnet.`); }
     }, opt);
   },
 };

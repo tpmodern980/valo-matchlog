@@ -1,8 +1,10 @@
 // Statistik der Spieler: die Tabelle im Spieler-Tab (Stamm, Subs) und die Detailseite #player-<id>.
 import { badgePanel } from "./badges.js";
+import { orphansOf, linkOrphans } from "../relink.js";
+import { run } from "./auth.js";
 import { S } from "../state.js";
 import { RES_LABEL } from "../constants.js";
-import { esc, fmtDate, fmt0, fmt1, fmt2, pct } from "../util.js";
+import { esc, fmtDate, fmt0, fmt1, fmt2, pct, toast } from "../util.js";
 import { filtered, playerStats, rowKey, formOf, FORM_N, result } from "../stats.js";
 import { agentPool } from "../analysis.js";
 import { profileHead, avatar } from "./profile.js";
@@ -10,6 +12,27 @@ import { lineChart, barChart, chartTable } from "../charts.js";
 import { filterBar, record, nMatches, tiles, chartPanel, noMatches } from "./parts.js";
 
 const BLOCKS = [["stamm", "Stammspieler"], ["trial", "Trials"], ["sub", "Subs"], ["ex", "Nicht mehr im Roster"]];
+// Ältere Matches, in denen der Spieler nur mit Namen steht (vor dem Roster-Eintrag gespielt): Admins können zuordnen
+function orphanNote(p) {
+  if (!p || !S.isAdmin) return "";
+  const list = orphansOf(p);
+  if (!list.length) return "";
+  const former = list.filter((x) => x.former).length;
+  return `<div class="notice orphan"><span><b>${list.length} ${list.length === 1 ? "älteres Match" : "ältere Matches"}</b> mit dem Namen ${esc(p.name)}${(p.aliases || []).length ? " (oder einem seiner Ingame-Namen)" : ""} ${list.length === 1 ? "ist" : "sind"} noch nicht ${esc(p.name)} zugeordnet${former ? `, davon ${former} beim Eintragen als „ehemalig“ markiert` : ""}. Dort zählt er bisher nicht für ihn.</span>
+    <button class="btn small primary" type="button" data-action="pl-relink" data-id="${esc(p.id)}">Zuordnen</button></div>`;
+}
+
+export const actions = {
+  "pl-relink": (el) => {
+    const p = S.players.find((x) => x.id === el.dataset.id);
+    if (!p || !S.isAdmin) return;
+    run(async () => {
+      const n = await linkOrphans(p, { withFormer: true });
+      toast(n ? `${n} ${n === 1 ? "Match" : "Matches"} ${p.name} zugeordnet.` : "Nichts zum Zuordnen gefunden.");
+    }, { demoOk: true });
+  },
+};
+
 // Trial (Probespieler): seit wann und wie viele Matches seitdem (alle Matches, unabhängig von den Filtern)
 function trialNote(p) {
   if (!p || p.status !== "trial") return "";
@@ -117,7 +140,7 @@ export function playerView(id) {
   const aliases = p && (p.aliases || []).length ? p.aliases.map(esc).join(" · ") : "";
   const head = `<div class="view-head"><div><div class="eyebrow">Spieler · ${STATUS[s.status]}</div><h1>${esc(s.name)}</h1>
       ${roles || aliases ? `<p class="pmeta">${roles}${aliases}</p>` : ""}${trialNote(p)}</div>
-    <div class="head-side">${bar}</div></div>` + profileHead(p);
+    <div class="head-side">${bar}</div></div>` + profileHead(p) + orphanNote(p);
   if (!s.n) {
     return back + head + (S.matches.length && !inMatches
       ? `<div class="empty"><h2>Noch kein Match</h2><p>${esc(s.name)} steht noch in keinem Match. Sobald ein Match mit diesem Spieler eingetragen ist, erscheinen hier Kennzahlen und Diagramme.</p></div>`
