@@ -1316,3 +1316,11 @@ tr.grp th span { color: var(--muted); margin-left: 4px; font-variant-numeric: ta
 .prow-edit .actions { align-items: flex-end; }
 .notice.orphan { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
 .notice.orphan span { flex: 1 1 260px; }
+
+/* Umfrage mit Zeitraum (ab … bis …) */
+.pv-range .pr-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pv-range select { min-width: 96px; }
+.pr-dash { color: var(--muted); }
+.pr-state { font-size: 13px; }
+.st-ok { color: var(--win); font-weight: 600; }
+.pc-day input[type="text"] { min-width: 0; width: 180px; }

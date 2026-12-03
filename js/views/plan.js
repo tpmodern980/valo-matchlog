@@ -27,10 +27,34 @@ import { goalsPanel } from "./goals.js";
 export const SLOTS = { scrim: ["18", "19", "20", "21", "22"], premier: ["18:00", "18:30"], vod: ["18", "19", "20", "21", "22"] };
 export const slotLabel = (s) => (s.includes(":") ? s : s + " Uhr");
 export const KIND_LABEL = { scrim: "Scrim", premier: "Premier", vod: "VOD-Review" };
+// Art eines Umfrage-Tags: alte Umfragen speichern scrim/premier/vod, neue (seit 03.12.2026) den Text selbst ("Taktik", eigenes)
+export const kindLabel = (k) => KIND_LABEL[k] || String(k || "").trim() || "Scrim";
+// Vorschläge für die Art (Umfrage und Wochenplan); eigener Text geht immer
+export const KIND_SUGGEST = ["Scrim", "Premier", "VOD-Review", "Taktik", "Training", "Turnier"];
+
+// ---------- Umfrage mit Zeitraum (seit 03.12.2026, Wunsch Tim) ----------
+// Statt Uhrzeiten anzutippen gibt jeder pro Tag an, von wann bis wann er kann (w.mode = "range"). Gespeichert als
+// picks[datum] = ["18:00-21:00"] (oder ["no"]). Wer einen Termin um T spielen kann: Zeitraum beginnt spätestens um T und
+// reicht mindestens bis T + 1 Stunde (Dauer eines Scrims).
+export const isRangeWeek = (w) => Boolean(w && w.mode === "range");
+const halfHours = (from, to) => { const out = []; for (let m = from * 60; m <= to * 60; m += 30) out.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? "30" : "00"}`); return out; };
+export const RANGE_FROM = halfHours(12, 21);   // ab 12:00 … 21:00
+export const RANGE_TO = halfHours(13, 24);     // bis 13:00 … 24:00
+const SESSION_MIN = 60;
+const toMin = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "")); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+const rangeOf = (pick) => { const m = /^(\d{2}:\d{2})-(\d{2}:\d{2})$/.exec(String(pick || "")); return m ? { from: m[1], to: m[2] } : null; };
+// Deckt einer der Zeiträume die Uhrzeit (plus Dauer) ab?
+const covers = (picks, time) => {
+  const t = toMin(time);
+  if (t === null) return false;
+  return (picks || []).some((p) => { const r = rangeOf(p); return r && toMin(r.from) <= t && toMin(r.to) >= Math.min(t + SESSION_MIN, 24 * 60); });
+};
+const rangeText = (picks) => (picks || []).map(rangeOf).filter(Boolean).map((r) => `${r.from.replace(":00", "")}–${r.to.replace(":00", "")}`).join(", ");
 // VOD-Review (Wunsch Tim, 22.11.2026): Termin ohne Match, wie Training
 export const VOD = "VOD-Review";
 const PLAN_TYPES = [...TYPES, "Training", VOD];
-export const noMatchType = (type) => type === "Training" || type === VOD;
+// Termine ohne Match: alles außer Scrim, Premier und Turnier (also VOD-Review, Training, Taktik, eigene Arten)
+export const noMatchType = (type) => !TYPES.some((t) => norm(t) === norm(type));
 // Ruhetag (Wunsch Tim, 22.11.2026): eigener Eintrag im Wochenplan ohne Uhrzeit, Gegner und Match
 export const REST = "Ruhetag";
 const isRest = (e) => e && e.type === REST;
@@ -102,8 +126,10 @@ const voteName = (v) => (votePid(v) && playerName(votePid(v))) || v.name || "?";
 // ---------- Auswertung ----------
 // Wer kann an einem Tag zu welcher Zeit? Liefert { slots: { <slot>: [Namen] }, no: [Namen], open: [Namen] }
 function dayStats(w, day) {
-  const slots = Object.fromEntries((SLOTS[day.kind] || SLOTS.scrim).map((s) => [s, []]));
-  const no = [], answered = new Set();
+  const range = isRangeWeek(w);
+  // Zeitraum-Umfrage: volle Stunden von 12 bis 23 Uhr als Spalten (leere fallen in der Übersicht weg)
+  const slots = Object.fromEntries((range ? halfHours(12, 23).filter((x) => x.endsWith(":00")) : SLOTS[day.kind] || SLOTS.scrim).map((s) => [s, []]));
+  const no = [], answered = new Set(), ranges = [];
   // Stimmen von fest zugeordneten Konten zuerst: Ist ein Spieler doppelt da (alter Verklicker bei "Ich bin"),
   // zählt seine eigene Stimme
   const fixed = (v) => (v && v.email && links()[v.email] ? 1 : 0);
@@ -115,11 +141,14 @@ function dayStats(w, day) {
     if (answered.has(pid)) continue;   // derselbe Spieler doppelt (früher verklickt): nur einmal zählen
     answered.add(pid);
     if (picks.includes("no")) { no.push(voteName(v)); continue; }
-    for (const s of picks) if (slots[s]) slots[s].push(voteName(v));
+    if (range) {
+      ranges.push({ name: voteName(v), text: rangeText(picks) });
+      for (const s of Object.keys(slots)) if (covers(picks, s)) slots[s].push(voteName(v));
+    } else for (const s of picks) if (slots[s]) slots[s].push(voteName(v));
   }
   // Noch offen: Spieler im Roster (Stamm und Subs), die für diesen Tag nichts angegeben haben
   const open = S.players.filter((p) => p.status !== "staff" && !answered.has(p.id)).map((p) => p.name);
-  return { slots, no, open };
+  return { slots, no, open, ranges };
 }
 // ---------- Aufstellung pro Termin (Wunsch Tim, 22.11.2026) ----------
 // Wer spielt? Von Hand gewählt (entry.lineup = [playerId, …]), sonst aus der Umfrage: alle, die genau zur Uhrzeit des
@@ -136,8 +165,9 @@ function slotFor(day, time) {
 export function availableFor(w, e) {
   const day = (w.days || []).find((d) => d.date === e.date);
   if (!day) return [];
-  const slot = slotFor(day, e.time), ids = new Set();
-  if (!slot) return [];
+  const range = isRangeWeek(w);
+  const slot = range ? e.time : slotFor(day, e.time), ids = new Set();
+  if (!slot || (range && toMin(e.time) === null)) return [];
   // Wie in der Übersicht: pro Spieler zählt nur eine Stimme (die des fest zugeordneten Kontos zuerst, nur mit Angabe
   // für diesen Tag). Sonst würde eine alte, verklickte Stimme den Spieler zusätzlich zu einer anderen Uhrzeit eintragen.
   const fixed = (v) => (v && v.email && links()[v.email] ? 1 : 0), seen = new Set();
@@ -145,7 +175,7 @@ export function availableFor(w, e) {
     const pid = votePid(v), picks = (v.picks || {})[e.date] || [];
     if (!pid || !picks.length || seen.has(pid)) continue;
     seen.add(pid);
-    if (picks.includes(slot) && S.players.some((p) => p.id === pid && p.status !== "staff")) ids.add(pid);
+    if ((range ? covers(picks, e.time) : picks.includes(slot)) && S.players.some((p) => p.id === pid && p.status !== "staff")) ids.add(pid);
   }
   const rank = (id) => ({ sub: 1, trial: 2 }[(S.players.find((p) => p.id === id) || {}).status] || 0);   // Stamm, dann Subs, dann Trials
   return [...ids].sort((a, b) => rank(a) - rank(b) || playerName(a).localeCompare(playerName(b), "de"));
@@ -158,7 +188,7 @@ export function lineupOf(w, e) {
   const out = new Set(Array.isArray(e.out) ? e.out : []);
   if (!hasLineup(e)) return { ids: [], manual: false, need: false, avail: [], noSlot: false, out: [...out], subs: [] };
   const day = (w.days || []).find((d) => d.date === e.date);
-  const noSlot = Boolean(day) && !slotFor(day, e.time);
+  const noSlot = Boolean(day) && !isRangeWeek(w) && !slotFor(day, e.time);
   const avail = availableFor(w, e).filter((id) => !out.has(id));
   const base = { avail, noSlot, out: [...out].filter((id) => S.players.some((p) => p.id === id)), subs: [] };
   const raw = Array.isArray(e.lineup) && e.lineup.length ? e.lineup.filter((id) => S.players.some((p) => p.id === id)) : null;
@@ -350,21 +380,33 @@ function createPanel(start) {
   const rows = [0, 1, 2, 3, 4, 5, 6].map((i) => {
     const date = addDays(start, i), sat = i === 5;
     return `<div class="pc-day"><label class="check"><input type="checkbox" name="day" value="${date}" checked> <b>${esc(dayLabel(date))}</b></label>
-      <select name="kind-${date}" aria-label="Art am ${esc(dayLabel(date))}">
-        <option value="scrim"${sat ? "" : " selected"}>Scrim (18 bis 22 Uhr)</option>
-        <option value="premier"${sat ? " selected" : ""}>Premier (18:00 / 18:30)</option>
-        <option value="vod">VOD-Review (18 bis 22 Uhr)</option></select></div>`;
+      <input type="text" name="kind-${date}" list="dl-kinds" maxlength="30" value="${sat ? "Premier" : "Scrim"}" aria-label="Art am ${esc(dayLabel(date))}" autocomplete="off"></div>`;
   }).join("");
   return `<section class="panel"><div class="panel-head"><h2>Umfrage erstellen</h2><span class="hint">${esc(weekLabel(start))}</span></div>
     <div class="panel-body">
       <form class="pc-form" data-form="plan-create" data-start="${start}" novalidate>
-        <p class="hint">Welche Tage sollen in die Umfrage? Bei jedem Tag: Scrim, Premier oder VOD-Review (bestimmt die Uhrzeiten zur Auswahl).</p>
+        <p class="hint">Welche Tage sollen in die Umfrage, und was macht ihr da? Vorschläge: Scrim, Premier, VOD-Review, Taktik … oder einfach selbst etwas eintippen. Jeder gibt dann pro Tag an, von wann bis wann er kann (12 bis 24 Uhr).</p>
         ${rows}
+        <datalist id="dl-kinds">${KIND_SUGGEST.map((k) => `<option value="${esc(k)}"></option>`).join("")}</datalist>
         <div class="actions"><button class="btn primary" type="submit"${busy ? " disabled" : ""}>Umfrage starten</button>
           <button class="btn" type="button" data-action="plan-create-cancel">Abbrechen</button></div>
         <p class="hint">${scheduleHookOn() ? "Die Umfrage wird danach automatisch in Discord angekündigt." : "Tipp: Im Tab „Team“ unter „Discord“ lässt sich ein Planungs-Kanal eintragen. Dann kündigt die App die Umfrage dort an."}</p>
       </form>
     </div></section>`;
+}
+
+// Abstimmen mit Zeitraum: pro Tag "ab" und "bis" (gespeichert, sobald beides gewählt ist) oder "kann nicht"
+function rangeVotes(w, picks) {
+  return `<div class="pv-days">${(w.days || []).map((day) => {
+    const mine = picks[day.date] || [], no = mine.includes("no"), r = rangeOf(mine.find((x) => rangeOf(x)));
+    const sel = (part, list, cur) => `<select id="pr-${part}-${day.date}" data-change="plan-range" data-week="${esc(w.id)}" data-date="${day.date}" aria-label="${part === "from" ? "ab" : "bis"} am ${esc(dayLabel(day.date))}"${no ? " disabled" : ""}>
+        <option value="">${part === "from" ? "ab …" : "bis …"}</option>${list.map((t) => `<option value="${t}"${t === cur ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+    return `<div class="pv-day pv-range"><div class="pv-label"><b>${esc(dayLabel(day.date))}</b><span class="tag">${esc(kindLabel(day.kind))}</span></div>
+      <div class="pr-row">${sel("from", RANGE_FROM, r && r.from)}<span class="pr-dash">–</span>${sel("to", RANGE_TO, r && r.to)}
+        <button class="chip-btn no" type="button" data-action="plan-pick" data-week="${esc(w.id)}" data-date="${day.date}" data-slot="no" aria-pressed="${no}">kann nicht</button>
+        <span class="pr-state">${no ? '<span class="st-x">✗ kann nicht</span>' : r ? '<span class="st-ok">✓ gespeichert</span>' : '<span class="muted">noch offen</span>'}</span></div></div>`;
+  }).join("")}</div>
+  <p class="hint">Pro Tag einstellen, <b>von wann bis wann</b> du kannst. Gespeichert wird, sobald „ab“ und „bis“ gewählt sind. Für einen Termin zählst du, wenn du ab dessen Beginn mindestens eine Stunde Zeit hast.</p>`;
 }
 
 function votePanel(w) {
@@ -386,10 +428,10 @@ function votePanel(w) {
   else if (me === "none") body = `<p class="hint">${staff(linked) ? `Als ${esc(staffLabel(linked))} stimmst du nicht mit ab.` : "Du spielst nicht mit, deshalb gibt es für dich nichts abzustimmen."} Unten siehst du, wer wann kann.</p>`;
   else {
     const picks = ((w.votes || {})[uid()] || {}).picks || {};
-    body = `<div class="pv-days">${(w.days || []).map((day) => {
+    body = isRangeWeek(w) ? rangeVotes(w, picks) : `<div class="pv-days">${(w.days || []).map((day) => {
       const mine = picks[day.date] || [];
       const chip = (slot, label, cls = "") => `<button class="chip-btn${cls}" type="button" data-action="plan-pick" data-week="${esc(w.id)}" data-date="${day.date}" data-slot="${slot}" aria-pressed="${mine.includes(slot)}">${label}</button>`;
-      return `<div class="pv-day"><div class="pv-label"><b>${esc(dayLabel(day.date))}</b><span class="tag">${KIND_LABEL[day.kind] || "Scrim"}</span></div>
+      return `<div class="pv-day"><div class="pv-label"><b>${esc(dayLabel(day.date))}</b><span class="tag">${esc(kindLabel(day.kind))}</span></div>
         <div class="chips">${(SLOTS[day.kind] || SLOTS.scrim).map((s) => chip(s, slotLabel(s))).join("")}${chip("no", "kann nicht", " no")}</div></div>`;
     }).join("")}</div>
     <p class="hint">Alle Uhrzeiten antippen, zu denen du kannst (mehrere gehen). Gespeichert wird sofort.</p>`;
@@ -402,16 +444,19 @@ function votePanel(w) {
 function overviewPanel(w) {
   const days = (w.days || []).map((day) => {
     const st = dayStats(w, day);
-    const slots = Object.entries(st.slots).map(([s, names]) => `<div class="ov-slot${names.length >= FULL ? " ok" : ""}">
+    const range = isRangeWeek(w);
+    const shown = Object.entries(st.slots).filter(([, names]) => !range || names.length);
+    const slots = shown.map(([s, names]) => `<div class="ov-slot${names.length >= FULL ? " ok" : ""}">
         <div class="ov-time">${esc(slotLabel(s))} <b>${names.length}</b></div>
         <div class="ov-names">${names.length ? names.map(esc).join(", ") : "–"}</div></div>`).join("");
     const rest = (w.plan || []).some((e) => isRest(e) && e.date === day.date);
-    return `<div class="ov-day"><div class="pv-label"><b>${esc(dayLabel(day.date))}</b><span class="tag">${KIND_LABEL[day.kind] || "Scrim"}</span>${rest ? '<span class="tag rest">Ruhetag</span>' : ""}</div>
-      <div class="ov-slots">${slots}</div>
+    return `<div class="ov-day"><div class="pv-label"><b>${esc(dayLabel(day.date))}</b><span class="tag">${esc(kindLabel(day.kind))}</span>${rest ? '<span class="tag rest">Ruhetag</span>' : ""}</div>
+      ${range && !shown.length ? '<p class="hint">Noch keine Zeiträume.</p>' : `<div class="ov-slots">${slots}</div>`}
+      ${range && st.ranges.length ? `<div class="ov-extra"><span class="muted">Zeiträume:</span> ${st.ranges.map((x) => `${esc(x.name)} ${esc(x.text)}`).join(" · ")}</div>` : ""}
       ${st.no.length ? `<div class="ov-extra"><span class="st-x">kann nicht:</span> ${st.no.map(esc).join(", ")}</div>` : ""}
       ${st.open.length ? `<div class="ov-extra muted">noch offen: ${st.open.map(esc).join(", ")}</div>` : ""}</div>`;
   }).join("");
-  return `<section class="panel"><div class="panel-head"><h2>Wer kann wann?</h2><span class="hint">grün = mindestens ${FULL}</span></div>
+  return `<section class="panel"><div class="panel-head"><h2>Wer kann wann?</h2><span class="hint">${isRangeWeek(w) ? "pro Uhrzeit: wer ab da mindestens 1 Stunde kann · " : ""}grün = mindestens ${FULL}</span></div>
     <div class="panel-body ov">${days || '<p class="hint">Keine Tage in dieser Umfrage.</p>'}</div></section>`;
 }
 
@@ -438,14 +483,15 @@ function entryForm(w, e) {
   const day = (w.days || []).find((d) => d.date === date);
   const best = day ? bestSlot(w, day) : null;
   const time = e ? e.time : best ? (best.slot.includes(":") ? best.slot : best.slot + ":00") : "19:00";
-  const type = e ? e.type : day && day.kind === "premier" ? "Premier" : day && day.kind === "vod" ? VOD : "Scrim";
+  const type = e ? e.type : day ? kindLabel(day.kind) : "Scrim";
   const matchesThatDay = S.matches.filter((m) => m.date === date);
   const opts = (list, cur) => list.map((x) => `<option value="${esc(x)}"${x === cur ? " selected" : ""}>${esc(x)}</option>`).join("");
   const oppList = [...new Set(S.matches.map((m) => String(m.opponent || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
   return `<form class="pe-form" data-form="plan-entry" data-week="${esc(w.id)}" data-id="${e ? esc(e.id) : "new"}" novalidate>
       <label class="field"><span>Tag</span><select name="date">${days.map((d) => `<option value="${d}"${d === date ? " selected" : ""}>${esc(dayLabel(d))}</option>`).join("")}</select></label>
       <label class="field"><span>Uhrzeit(en)</span><input type="text" name="time" class="time-in" inputmode="text" autocomplete="off" maxlength="40" value="${esc(time)}" placeholder="19:00, 20:30"></label>
-      <label class="field"><span>Art</span><select name="type">${opts(PLAN_TYPES, type)}</select></label>
+      <label class="field"><span>Art</span><input type="text" name="type" list="dl-plan-types" maxlength="30" value="${esc(type)}" autocomplete="off"></label>
+      <datalist id="dl-plan-types">${[...new Set([...KIND_SUGGEST, ...PLAN_TYPES])].map((k) => `<option value="${esc(k)}"></option>`).join("")}</datalist>
       <p class="hint wide">Mehrere Scrims am selben Tag: Uhrzeiten mit Komma trennen (z. B. <b>19:00, 20:30</b>), dann wird jede ein eigener Termin. Gegner genauso, in derselben Reihenfolge.</p>
       <label class="field wide"><span>Gegner (falls bekannt)</span><input type="text" name="opponent" list="dl-plan-opp" maxlength="40" value="${esc(e ? e.opponent || "" : "")}" autocomplete="off"></label>
       <datalist id="dl-plan-opp">${oppList.map((o) => `<option value="${esc(o)}"></option>`).join("")}</datalist>
@@ -458,7 +504,7 @@ function entryForm(w, e) {
           <option value="none"${e.match === "none" ? " selected" : ""}>keins verknüpfen</option>
           ${matchesThatDay.map((m) => `<option value="${esc(m.id)}"${e.match === m.id ? " selected" : ""}>${esc(`${m.type || "Match"} · ${m.map || "Map?"} vs ${m.opponent || "?"} ${m.scoreUs ?? "?"}:${m.scoreThem ?? "?"}`)}</option>`).join("")}
         </select></label>` : ""}
-      ${!e && best ? `<p class="hint wide">Vorschlag aus der Umfrage: ${esc(slotLabel(best.slot))}, da können ${best.n}.</p>` : ""}
+      ${!e && best ? `<p class="hint wide">Vorschlag aus der Umfrage: ${esc((best.slot.includes(":") ? best.slot + " Uhr" : slotLabel(best.slot)))}, da können ${best.n}.</p>` : ""}
       <div class="actions wide"><button class="btn primary" type="submit">${e ? "Speichern" : "Termin eintragen"}</button>
         <button class="btn" type="button" data-action="plan-entry-cancel">Abbrechen</button>
         ${e ? `<button class="btn danger" type="button" data-action="plan-entry-delete" data-week="${esc(w.id)}" data-id="${esc(e.id)}">Termin löschen</button>` : ""}</div>
@@ -743,12 +789,12 @@ export const forms = {
     if (!S.isAdmin || busy) return;
     const data = new FormData(form);
     const start = form.dataset.start;
-    const days = data.getAll("day").map(String).sort().map((date) => ({ date, kind: ["premier", "vod"].includes(data.get("kind-" + date)) ? data.get("kind-" + date) : "scrim" }));
+    const days = data.getAll("day").map(String).sort().map((date) => ({ date, kind: String(data.get("kind-" + date) || "").trim().slice(0, 30) || "Scrim" }));
     if (!days.length) return toast("Bitte mindestens einen Tag anhaken.");
     if (weekOf(start)) return toast("Für diese Woche gibt es schon eine Umfrage.");
     busy = true; changed();
     try {
-      const id = await create("weeks", { start, days, votes: {}, plan: [] });
+      const id = await create("weeks", { start, days, votes: {}, plan: [], mode: "range" });
       creating = false;
       if (scheduleHookOn()) {
         try { await postPoll(weekOf(start) || { id, start, days }); await change("weeks", id, { pollPostedAt: Date.now() }); toast(S.demo ? "Umfrage erstellt (Vorschau: nichts an Discord gesendet)." : "Umfrage erstellt und in Discord angekündigt."); }
@@ -787,7 +833,8 @@ export const forms = {
     const opps = String(data.get("opponent") || "").split(times.length > 1 ? /\s*[,;]\s*/ : /$^/).map((x) => x.trim().slice(0, 40));
     const base = {
       date: String(data.get("date")),
-      type: PLAN_TYPES.includes(String(data.get("type"))) ? String(data.get("type")) : "Scrim",
+      // Art frei wählbar (seit 03.12.2026); bekannte Arten in ihrer üblichen Schreibweise
+      type: (() => { const t = String(data.get("type") || "").trim().slice(0, 30); return [...KIND_SUGGEST, ...PLAN_TYPES].find((k) => norm(k) === norm(t)) || t || "Scrim"; })(),
       note: String(data.get("note") || "").trim().slice(0, 120),
     };
     const fields = { ...base, time: times[0] || "", opponent: opps[0] || "" };
@@ -817,6 +864,16 @@ document.addEventListener("input", (e) => {
 });
 
 export const changes = {
+  // Zeitraum-Umfrage: "ab" oder "bis" geändert. Gespeichert wird erst, wenn beides gewählt ist und "bis" nach "ab" liegt.
+  "plan-range": async (el) => {
+    const w = S.weeks.find((x) => x.id === el.dataset.week);
+    if (!w || !uid()) return;
+    const date = el.dataset.date;
+    const from = ($("#pr-from-" + date) || {}).value || "", to = ($("#pr-to-" + date) || {}).value || "";
+    if (!from || !to) return;
+    if (toMin(to) <= toMin(from)) return toast("„bis“ muss nach „ab“ liegen.");
+    try { await savePicks(w, date, [`${from}-${to}`]); } catch (e) { fail(e); }
+  },
   // "Ich bin …": merken (auf diesem Gerät und in der eigenen Stimme dieser Woche)
   "plan-me": async (el) => {
     const w = S.weeks.find((x) => x.id === el.dataset.week);

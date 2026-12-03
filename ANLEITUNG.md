@@ -422,6 +422,14 @@ Neue Spieler auf Probe als **Trial** eintragen: Spieler → „Spieler hinzufüg
 
 **Status jederzeit ändern** (Admins): Spieler → im Roster beim Spieler auf „Bearbeiten“ → Auswahl **Status**: Stammspieler, Trial, Sub oder Staff. So wird ein Trial nach der Probezeit übernommen (Stamm oder Sub) oder ein Stammspieler zum Sub.
 
+## Umfrage mit Zeitraum und freie Arten (seit Dezember 2026)
+
+**Abstimmen:** Jeder stellt pro Tag ein, **von wann bis wann** er kann („ab“ 12:00 bis 21:00, „bis“ 13:00 bis 24:00, in halben Stunden), oder tippt „kann nicht“. Gespeichert wird, sobald „ab“ und „bis“ gewählt sind. Die Übersicht „Wer kann wann?“ zeigt pro Uhrzeit, wer ab da **mindestens eine Stunde** Zeit hat, und darunter alle Zeiträume. Die Aufstellung eines Termins (z. B. 20:00) nimmt alle, die ab 20:00 mindestens eine Stunde können. Das gilt für Umfragen, die ab jetzt erstellt werden; ältere Umfragen behalten das Antippen einzelner Uhrzeiten.
+
+**Art frei wählbar:** Beim Erstellen der Umfrage steht pro Tag ein Feld für die Art mit Vorschlägen (Scrim, Premier, VOD-Review, Taktik, Training, Turnier); man kann auch selbst etwas eintippen (z. B. „Aim-Training“). Genauso beim Termin im Wochenplan. Nur Scrim, Premier und Turnier bekommen ein Match und eine Aufstellung, alles andere ist ein Termin ohne Match.
+
+**Tab „Team“** sehen nur Admins.
+
 ## Startseite „Diese Woche“ (Tab „Übersicht“)
 
 Beim Öffnen zeigt ScrimStar die laufende Woche: Bilanz, Winrate, Rundendifferenz und Pistols der Woche, den nächsten Termin (falls ein Wochenplan in der App steht), den Stand der Wochenziele, die Ergebnisse der Woche und bis zu drei Erkenntnisse aus den letzten 30 Tagen. Oben: **„Match eintragen“** und **„Wochenziele“**.

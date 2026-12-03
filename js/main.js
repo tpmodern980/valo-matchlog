@@ -61,7 +61,8 @@ function viewHtml(r) {
     case "opponent": return opponentView(r.id);
     case "strats": return stratPages.stratsView(r.id);
     case "plan": return planPages.planView(r.id);
-    case "team": return teamPages.teamView();
+    // Tab "Team" nur für Admins (Wunsch Tim, 03.12.2026); andere landen auf der Übersicht
+    case "team": return S.isAdmin ? teamPages.teamView() : homeView();
     case "matches": return matchesView();
     default: return homeView();
   }
@@ -130,6 +131,8 @@ function render() {
     autoRelink(toast);
   }
   $("#menu-btn").hidden = !app;
+  const teamTab = document.querySelector('[data-tab="team"]');
+  if (teamTab) teamTab.hidden = !S.isAdmin;
   if (!app) setMenu(false);
   const tab = TAB_OF[r.name] || r.name;
   document.querySelectorAll("[data-tab]").forEach((a) => {

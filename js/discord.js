@@ -18,7 +18,7 @@ import { goalLines, goalsOf, weekStarted } from "./goals.js";
 import { points } from "./review.js";
 // Planung: Datums- und Auswertungs-Helfer (Kreis-Import plan.js <-> discord.js ist in Ordnung: beide Seiten
 // benutzen die Funktionen der anderen erst beim Aufruf, nie beim Laden)
-import { lineupOf, lineupNames, KIND_LABEL, SLOTS, slotLabel, weekLabel, dayLabel, planLink, linkedMatch, REST, mondayOf } from "./views/plan.js";
+import { lineupOf, lineupNames, kindLabel, isRangeWeek, KIND_LABEL, SLOTS, slotLabel, weekLabel, dayLabel, planLink, linkedMatch, REST, mondayOf } from "./views/plan.js";
 
 // Webhook-Adressen von Discord (auch die Test-Versionen ptb/canary und die alte discordapp.com)
 const WEBHOOK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
@@ -201,12 +201,12 @@ const FOOT = { text: "ScrimStar · Fan-Projekt, nicht mit Riot Games verbunden" 
 // Umfrage ankündigen: welche Tage, welche Uhrzeiten, Link zum Abstimmen
 export function buildPollPost(w) {
   const link = appUrl() + planLink(w.start);
-  const lines = (w.days || []).map((d) => `**${dayLabel(d.date)}** · ${KIND_LABEL[d.kind] || "Scrim"} · ${(SLOTS[d.kind] || SLOTS.scrim).map(slotLabel).join(" / ")}`);
+  const lines = (w.days || []).map((d) => `**${dayLabel(d.date)}** · ${md(kindLabel(d.kind))}${isRangeWeek(w) ? "" : ` · ${(SLOTS[d.kind] || SLOTS.scrim).map(slotLabel).join(" / ")}`}`);
   return {
     username: "ScrimStar",
     embeds: [{
       title: cut(`📅 Umfrage ${weekLabel(w.start)}`, 256), url: link, color: 0x0B7480,
-      description: cut(`Wann könnt ihr? Bitte in ScrimStar abstimmen, mehrere Uhrzeiten gehen.\n**[Jetzt abstimmen](${link})**\n\n${lines.join("\n")}`, 4000),
+      description: cut(`Wann könnt ihr? Bitte in ScrimStar abstimmen, ${isRangeWeek(w) ? "pro Tag von wann bis wann" : "mehrere Uhrzeiten gehen"}.\n**[Jetzt abstimmen](${link})**\n\n${lines.join("\n")}`, 4000),
       footer: FOOT,
     }],
   };
