@@ -1,0 +1,224 @@
+/* ScrimStar – Look seit 09.12.2026 (liegt über css/app.css), ausgesucht von Tim:
+   immer dunkel (fast schwarz mit Lila-Stich), Akzent Lavendel passend zum Logo, Überschriften und Zahlen in Teko,
+   Bereiche mit Farbverlauf statt Rahmen, runde Knöpfe, Icons von Phosphor (css/icons.css).
+   Zurück zum alten Look: den Commit "Neuer Look" rückgängig machen. */
+
+/* ---------- Schrift für Überschriften und Zahlen (OFL, siehe fonts/) ---------- */
+@font-face { font-family: "Teko"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/teko-latin-ext-500.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Teko"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/teko-latin-500.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Teko"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/teko-latin-ext-600.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Teko"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/teko-latin-600.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* ---------- Farben: immer dunkel ----------
+   :not(#_) macht die Regel stärker als die Hell/Dunkel-Regeln in app.css, damit der Look auch bei hellem Handy gilt.
+   Lila-Ton anpassen, sobald das Logo fertig ist: --accent und passend --accent-soft (und icons/logo.svg). */
+:root:not(#_) {
+  --top: #0A0810;
+  --bg: #110E19;
+  --surface: #1A1626;
+  --surface-2: #231E33;
+  --ink: #ECE8E1;
+  --muted: #9A93AB;
+  --line: #2F2942;
+  --accent: #AE92FF;
+  --accent-ink: #180B3B;
+  --accent-soft: #2B2150;
+  --win: #3DD3AC;
+  --win-soft: #10302A;
+  --loss: #FF5F6A;
+  --loss-soft: #3B1A22;
+  --draw: #E7BE57;
+  --draw-soft: #352C15;
+  --mvp: #F1B53D;
+  --scrim: rgba(0, 0, 0, .65);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 36px rgba(0, 0, 0, .5);
+  --font-display: "Teko", "Barlow", system-ui, sans-serif;
+  --round: 999px;
+  color-scheme: dark;
+}
+
+/* ---------- Überschriften ---------- */
+h1, h2, h3 { font-weight: 600; letter-spacing: .01em; line-height: .95; }
+.view-head h1 { font-size: 52px; margin-top: 2px; }
+.view-head p { margin-top: 6px; }
+
+/* Beschriftungen ohne Großbuchstaben-Sperrung: ruhiger, nur noch die Zahl spricht */
+.eyebrow, .stat span, .field > span, .group, .hm-next span, .comp span, .map-wr span, .rc-kv span,
+.mp-head, .mini > span, .pool-table thead th, .or, .sub-head, .gl-tips > span, .half-head, .scan-part h4,
+.menu-head b, th, .rtable td::before, .an-h, .an-group h4, .vt-now span, .vt-result span, .rv-h, .sc-row > span,
+.badge-top small {
+  text-transform: none; letter-spacing: 0;
+}
+.eyebrow { font-size: 14px; color: var(--accent); font-weight: 700; }
+.field > span, .stat span, .comp span, .rc-kv span, .map-wr span, .hm-next span { font-size: 13px; font-weight: 600; }
+th { font-size: 13px; background: transparent; border-bottom: 2px solid var(--line); }
+.group { font-size: 14px; font-weight: 700; color: var(--ink); }
+.panel-head h2, .sec-head h2, .sheet-head h2 { font-size: 30px; text-transform: none; letter-spacing: .01em; }
+.scan-head h3 { text-transform: none; letter-spacing: 0; font-size: 26px; }
+/* Kleine Marken und Zwischenzeilen bleiben in der Textschrift (Teko nur für Überschriften und Zahlen) */
+.tag, .chip, .rv-h, .an-h, .gl-state, .gl-auto, .vt-tag, .side-tag, .mvp, .scan-part h4 { font-family: var(--font-body); }
+
+/* ---------- Kopfleiste ---------- */
+.top { background: var(--top); border-bottom: 0; box-shadow: 0 1px 0 rgba(174, 146, 255, .12); }
+body::before { background: var(--top); }
+.brand-mark { border-radius: 7px; }
+.brand-name { font-size: 28px; font-weight: 600; letter-spacing: .06em; padding-top: 3px; }
+.tab {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-family: var(--font-display); font-weight: 500; font-size: 21px; letter-spacing: .05em;
+  color: #A39CB4; border-bottom-width: 3px; padding-block: 8px 3px;
+}
+.tab::before { margin-top: -3px; }
+.tab:hover { color: var(--ink); }
+.tab[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+.top .chip { background: rgba(236, 232, 225, .07); border-color: rgba(236, 232, 225, .14); color: #C9C3D6; }
+.top .chip.warn { background: rgba(231, 190, 87, .14); color: var(--draw); border-color: transparent; }
+@media (max-width: 640px) {
+  .menu-btn:not([hidden]) {
+    background: transparent; color: var(--ink); border-color: var(--line); border-radius: var(--round);
+    font-size: 21px; font-weight: 500; letter-spacing: .05em; padding: 3px 16px 0;
+  }
+  .menu-icon { display: none !important; }
+  .menu-btn::before { content: ""; width: 20px; height: 20px; margin-top: -3px; background: currentColor; -webkit-mask: var(--i-list) center / contain no-repeat; mask: var(--i-list) center / contain no-repeat; }
+  .brand-name { font-size: 26px; }
+  .tabs { background: var(--bg); border-left-color: var(--line); }
+  .tab { color: var(--muted); font-size: 25px; gap: 12px; padding-block: 4px 0; border-bottom: 1px solid var(--line); }
+  .tab[aria-current="page"] { color: var(--accent); border-left-color: var(--accent); border-bottom-color: var(--line); background: linear-gradient(90deg, var(--accent-soft), transparent); }
+  .menu-head b { font-family: var(--font-body); font-size: 14px; color: var(--muted); }
+  .view-head h1 { font-size: 46px; }
+}
+
+/* ---------- Icons (Masken aus css/icons.css, Farbe = Textfarbe) ---------- */
+.tab::before, .btn[data-action]::before {
+  content: ""; flex: none; width: 1em; height: 1em; background: currentColor;
+  -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat;
+}
+.tab::before { width: .85em; height: .85em; }
+.btn[data-action]::before { width: 16px; height: 16px; display: none; }
+.tab[data-tab="home"] { --ic: var(--i-house); }
+.tab[data-tab="matches"] { --ic: var(--i-sword); }
+.tab[data-tab="players"] { --ic: var(--i-users-three); }
+.tab[data-tab="analysis"] { --ic: var(--i-chart-line-up); }
+.tab[data-tab="strats"] { --ic: var(--i-map-trifold); }
+.tab[data-tab="plan"] { --ic: var(--i-calendar-dots); }
+.tab[data-tab="team"] { --ic: var(--i-gear-six); }
+@media (min-width: 641px) and (max-width: 1100px) { .tab::before { display: none; } }
+
+/* Knöpfe: Icon nach Art der Aktion */
+.btn[data-action$="-new"], .btn[data-action="plan-create-open"], .btn[data-action="mf-row-add"], .btn[data-action="mf-foe-add"] { --ic: var(--i-plus); }
+.btn[data-action$="-edit"], .btn[data-action="roster-open"] { --ic: var(--i-pencil-simple); }
+.btn[data-action$="-delete"], .btn[data-action$="-remove"], .btn[data-action="trash-purge"], .btn[data-action="trash-purge-ask"] { --ic: var(--i-trash); }
+.btn[data-action^="plan-post"], .btn[data-action="scout-post"], .btn[data-action^="dc-"] { --ic: var(--i-discord-logo); }
+.btn[data-action="mf-scan"] { --ic: var(--i-scan); }
+.btn[data-action="mf-save"], .btn[data-action="veto-save"], .btn[data-action="req-ok"] { --ic: var(--i-check); }
+.btn[data-action="reload"], .btn[data-action="strats-reload"], .btn[data-action="recheck"], .btn[data-action="pl-relink"] { --ic: var(--i-arrow-clockwise); }
+.btn[data-action="trash-restore"], .btn[data-action="veto-undo"], .btn[data-action="mf-round-undo"] { --ic: var(--i-arrow-counter-clockwise); }
+.btn[data-action="logout"] { --ic: var(--i-sign-out); }
+.btn[data-action="plan-lineup"], .btn[data-action="plan-lineup-auto"] { --ic: var(--i-users-three); }
+.btn[data-action="plan-opp"] { --ic: var(--i-crosshair); }
+.btn[data-action$="-new"]::before, .btn[data-action="plan-create-open"]::before, .btn[data-action="mf-row-add"]::before, .btn[data-action="mf-foe-add"]::before,
+.btn[data-action$="-edit"]::before, .btn[data-action="roster-open"]::before,
+.btn[data-action$="-delete"]::before, .btn[data-action$="-remove"]::before, .btn[data-action="trash-purge"]::before, .btn[data-action="trash-purge-ask"]::before,
+.btn[data-action^="plan-post"]::before, .btn[data-action="scout-post"]::before, .btn[data-action^="dc-"]::before,
+.btn[data-action="mf-scan"]::before, .btn[data-action="mf-save"]::before, .btn[data-action="veto-save"]::before, .btn[data-action="req-ok"]::before,
+.btn[data-action="reload"]::before, .btn[data-action="strats-reload"]::before, .btn[data-action="recheck"]::before, .btn[data-action="pl-relink"]::before,
+.btn[data-action="trash-restore"]::before, .btn[data-action="veto-undo"]::before, .btn[data-action="mf-round-undo"]::before,
+.btn[data-action="logout"]::before, .btn[data-action="plan-lineup"]::before, .btn[data-action="plan-lineup-auto"]::before, .btn[data-action="plan-opp"]::before {
+  display: block;
+}
+
+/* ---------- Knöpfe: rund ---------- */
+.btn { border-radius: var(--round); background: transparent; border-color: var(--line); padding-inline: 16px; }
+.btn:hover { border-color: var(--accent); color: var(--ink); }
+.btn.primary {
+  clip-path: none; border-radius: var(--round);
+  font-size: 22px; font-weight: 600; letter-spacing: .05em; padding: 8px 22px 4px;
+  box-shadow: 0 6px 18px rgba(174, 146, 255, .22);
+}
+.btn.primary:hover { color: var(--accent-ink); }
+.btn.primary::before { width: 17px; height: 17px; margin-top: -4px; }
+.btn.small { font-size: 13px; padding-inline: 12px; }
+.btn.small.primary { font-size: 17px; padding: 5px 15px 2px; }
+.btn.danger.solid { color: #1A0609; }
+.wk-nav .btn { border-radius: var(--round); }
+.seg { border-radius: var(--round); }
+.seg button { border-radius: var(--round); }
+.chip-btn { border-radius: 10px; }
+.chip-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.chip-btn.no[aria-pressed="true"] { background: var(--loss-soft); border-color: var(--loss); color: var(--loss); }
+.tag { border-radius: 6px; }
+input[type="text"], input[type="date"], input[type="number"], input[type="url"], input[type="email"], input[type="password"], input[type="search"], input:not([type]), select, textarea {
+  border-radius: 10px; background: var(--surface);
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+
+/* ---------- Bilanz: große Zahlen, keine Kacheln ---------- */
+.summary { background: transparent; border: 0; gap: 0; row-gap: 18px; }
+.stat { background: transparent; padding: 2px 22px 2px 16px; border-left: 2px solid var(--line); gap: 0; }
+.stat b { font-size: 58px; font-weight: 600; line-height: .9; margin: 6px 0 2px; }
+.stat:first-child { border-left-color: var(--accent); }
+.stat small { font-size: 13px; }
+@media (max-width: 640px) {
+  .summary { display: grid; grid-template-columns: 1fr 1fr; }
+  .stat { padding: 0 10px 0 12px; }
+  .stat b { font-size: 50px; }
+}
+
+/* ---------- Bereiche: Farbverlauf statt Rahmen ---------- */
+.panel, .detail-head, .empty, .map-card, .hm-next, .an-card, .badge, .series-block {
+  border: 0; border-radius: 14px;
+  background: linear-gradient(100deg, var(--surface-2), var(--surface) 55%);
+}
+.panel { overflow: hidden; }
+.panel-head { border-bottom: 0; padding: 18px 18px 4px; align-items: baseline; }
+.panel-body { padding: 12px 18px 18px; }
+.detail-head { padding: 22px; }
+.detail-head::after { display: none; }
+.detail-head h1 { font-size: 58px; letter-spacing: .03em; }
+.detail-head .score { font-size: 72px; font-weight: 600; line-height: .9; }
+.map-card h3 { font-size: 32px; letter-spacing: .03em; }
+.map-wr b { font-size: 46px; font-weight: 600; }
+.an-card b { font-size: 26px; letter-spacing: .01em; line-height: 1; }
+.hm-next b { font-size: 28px; letter-spacing: .01em; line-height: 1; }
+.hm-player { border-color: transparent; }
+.hm-form { padding: 0 6px 8px; }
+.hm-player b { overflow-wrap: normal; word-break: normal; white-space: nowrap; }
+.sheet { border: 0; border-radius: 16px; overflow: hidden; }
+.sheet-head, .sheet-foot { border-color: transparent; }
+.badge { border-top: 3px solid var(--tc); border-radius: 10px; }
+td { border-bottom-color: var(--line); }
+.notice, .msg { border-radius: 10px; }
+
+/* Ergebnis leuchtet links in Grün, Rot oder Gelb aus */
+.an-card.good, .series-block.W { background: linear-gradient(100deg, var(--win-soft), var(--surface) 60%); }
+.an-card.bad, .series-block.L { background: linear-gradient(100deg, var(--loss-soft), var(--surface) 60%); }
+.an-card.info, .hm-next { background: linear-gradient(100deg, var(--accent-soft), var(--surface) 60%); }
+.hm-next.hm-req { background: linear-gradient(100deg, var(--draw-soft), var(--surface) 60%); }
+.an-card, .hm-next { border-left: 0; }
+
+/* ---------- Matches ---------- */
+.match-list { gap: 6px; }
+.mrow { border: 0; border-radius: 12px; background: var(--surface); }
+.mrow.W { background: linear-gradient(100deg, var(--win-soft), var(--surface) 55%); }
+.mrow.L { background: linear-gradient(100deg, var(--loss-soft), var(--surface) 55%); }
+.mrow.D, .mrow.Q { background: linear-gradient(100deg, var(--draw-soft), var(--surface) 55%); }
+.mrow:hover { filter: brightness(1.12); }
+.mrow-map { font-size: 30px; font-weight: 600; letter-spacing: .04em; line-height: .9; }
+.mrow-date b { font-size: 24px; font-weight: 600; line-height: 1; }
+.score { font-weight: 600; font-size: 40px; letter-spacing: .01em; line-height: .9; }
+.res { font-size: 19px; font-weight: 600; padding: 5px 14px 2px; clip-path: none; border-radius: var(--round); }
+.ml-month h3 { font-size: 26px; }
+.series-head .series-score { font-size: 32px; font-weight: 600; }
+
+/* Kleine Zahlen in Teko */
+.rc-kv b { font-size: 34px; font-weight: 600; line-height: 1; }
+.half-head b { font-size: 24px; font-weight: 600; }
+.rd { font-size: 16px; font-weight: 600; border-radius: 4px; padding-top: 3px; }
+.dot { font-size: 16px; font-weight: 600; padding-top: 3px; clip-path: none; border-radius: 6px; }
+.wk-title { font-size: 26px; font-weight: 600; }
+.mrow-date b, .wk-title, .rd, .dot { font-family: var(--font-display); }
+#update, #toast { border-radius: 14px; }
+@media (min-width: 641px) {
+  .tab { font-size: 19px; padding-inline: 8px; }
+  .top .wrap { column-gap: 14px; }
+}

@@ -11,14 +11,14 @@
 // Die Google-Anmeldung kommt mit dem Ausweis hinter dem # zurück: Der Teil hinter dem # erreicht den Service Worker nie,
 // die Seite liest ihn selbst (js/auth.js).
 
-const VERSION = "2026-12-03.1";
+const VERSION = "2026-12-09.1";
 const FIREBASE_VERSION = "13.2.0";   // muss zu FIREBASE_VERSION in js/config.js passen
 
 const APP_FILES = [
   "./",
   "manifest.webmanifest",
   "firebase-config.js",
-  "css/app.css",
+  "css/app.css", "css/icons.css", "css/look.css",
   "js/access.js", "js/agentrefs.js", "js/analysis.js", "js/auth.js", "js/backup.js", "js/charts.js", "js/config.js", "js/constants.js", "js/data.js", "js/demo.js", "js/badges.js", "js/relink.js", "js/series.js", "js/discord.js",
   "js/firebase.js", "js/goals.js", "js/main.js", "js/pwa.js", "js/recap.js", "js/review.js", "js/router.js", "js/scan.js", "js/state.js", "js/stats.js", "js/strats.js",
   "js/team.js", "js/util.js",
@@ -28,8 +28,8 @@ const APP_FILES = [
   "fonts/barlow-400-latin.woff2", "fonts/barlow-400-latin-ext.woff2",
   "fonts/barlow-600-latin.woff2", "fonts/barlow-600-latin-ext.woff2",
   "fonts/barlow-700-latin.woff2", "fonts/barlow-700-latin-ext.woff2",
-  "fonts/chakra-petch-600-latin.woff2", "fonts/chakra-petch-600-latin-ext.woff2",
-  "fonts/chakra-petch-700-latin.woff2", "fonts/chakra-petch-700-latin-ext.woff2",
+  "fonts/teko-latin-500.woff2", "fonts/teko-latin-ext-500.woff2",
+  "fonts/teko-latin-600.woff2", "fonts/teko-latin-ext-600.woff2",
   "icons/logo.svg", "icons/favicon-32.png", "icons/apple-touch-icon.png",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
 ];
