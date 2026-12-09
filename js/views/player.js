@@ -121,7 +121,7 @@ function historyRow(x) {
 }
 
 export function playerView(id) {
-  const back = '<a class="back" href="#players">← Alle Spieler</a>';
+  const back = '<a class="back" href="#players"><i class="goback" aria-hidden="true"></i>Alle Spieler</a>';
   if (!S.loaded.players || !S.loaded.matches) return back + '<p class="loading">Lade Spieler …</p>';
   const p = S.players.find((x) => x.id === id);
   const inMatches = S.matches.some((m) => (m.players || []).some((row) => rowKey(row) === id));

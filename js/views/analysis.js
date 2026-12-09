@@ -92,7 +92,7 @@ export function insights(list) {
 function overview(list) {
   const items = insights(list);
   const cards = items.length
-    ? `<div class="an-cards">${items.map((x) => `<a class="an-card ${x.tone}" href="${subLink(x.sub)}"><b>${esc(x.title)}</b><span>${esc(x.text)}</span><small>Details →</small></a>`).join("")}</div>`
+    ? `<div class="an-cards">${items.map((x) => `<a class="an-card ${x.tone}" href="${subLink(x.sub)}"><b>${esc(x.title)}</b><span>${esc(x.text)}</span><small>Details<i class="go" aria-hidden="true"></i></small></a>`).join("")}</div>`
     : '<div class="empty"><h2>Noch zu wenig Daten</h2><p>Für Erkenntnisse braucht es ein paar Matches mit Rundenverlauf und Agents. Die einzelnen Zahlen stehen trotzdem schon unter Pistols, Comps und Gegner.</p></div>';
   return cards + '<p class="hint">Grün = läuft gut, Rot = da ist Luft nach oben. Ein Satz erscheint erst, wenn genug Matches dahinterstehen.</p>';
 }

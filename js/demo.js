@@ -4,6 +4,7 @@ import { S } from "./state.js";
 import { setLocal } from "./data.js";
 import { daysAgo, isoDate } from "./util.js";
 import { mondayOf, addDays } from "./views/plan.js";
+import { demoSince } from "./flair.js";
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -278,6 +279,8 @@ export function loadDemo() {
   ]);
   S.demo = true;
   S.user = { uid: "demo", email: "kairo@example.com", name: "Kairo" };
+  // Neu-Markierung zum Ausprobieren: Was in den letzten 36 Stunden dazukam, gilt als neu
+  demoSince(now - 36 * 3600000);
   S.team = {
     emails: ["kairo@example.com", "managerin@example.com", "mats@example.com", "lumo@example.com", "feli@example.com", "brix@example.com", "zeno@example.com", "coach@example.com"],
     admins: ["kairo@example.com", "managerin@example.com"],

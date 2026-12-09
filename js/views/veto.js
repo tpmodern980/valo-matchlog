@@ -189,7 +189,7 @@ function savedPanel() {
 }
 
 export function vetoView() {
-  const back = '<a class="back" href="#maps">← Maps</a>';
+  const back = '<a class="back" href="#maps"><i class="goback" aria-hidden="true"></i>Maps</a>';
   const head = `<div class="view-head"><div><div class="eyebrow">Maps</div><h1>Map-Veto</h1>
     <p>Welche Maps ihr picken und bannen solltet, und Schritt für Schritt durchs echte Veto.</p></div></div>`;
   if (!S.loaded.weeks || !S.loaded.matches) return back + head + '<p class="loading">Lade …</p>';

@@ -86,7 +86,7 @@ export const actions = {
 };
 
 export function matchView(id) {
-  const back = '<a class="back" href="#matches">← Alle Matches</a>';
+  const back = '<a class="back" href="#matches"><i class="goback" aria-hidden="true"></i>Alle Matches</a>';
   if (!S.loaded.matches) return back + '<p class="loading">Lade Match …</p>';
   const m = S.matches.find((x) => x.id === id);
   if (!m) return back + '<div class="empty"><h2>Match nicht gefunden</h2><p>Vielleicht wurde es gelöscht.</p></div>';

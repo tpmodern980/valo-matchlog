@@ -56,20 +56,20 @@ export function homeView() {
     const s = goalStatus(g, start, today);
     return `<a class="hm-goal" href="${planLink(start)}"><span class="hm-goal-t">${esc(goalTitle(g))}${s.value ? `<small>${esc(s.value.text)}</small>` : ""}</span><span class="gl-state ${STATE_CLS[s.state] || ""}">${esc(s.label)}</span></a>`;
   }).join("");
-  const goalPanel = `<section class="panel"><div class="panel-head"><h2>Wochenziele</h2><a class="linkish" href="${planLink(start)}">${goals.length ? "Alle Ziele →" : "Ziele anlegen →"}</a></div>
+  const goalPanel = `<section class="panel"><div class="panel-head"><h2>Wochenziele</h2><a class="linkish" href="${planLink(start)}">${goals.length ? "Alle Ziele" : "Ziele anlegen"}<i class="go" aria-hidden="true"></i></a></div>
     ${goals.length ? `<div class="hm-goals">${goalRows}</div>` : '<p class="hint pad">Für diese Woche gibt es noch keine Ziele.</p>'}</section>`;
 
   // Ergebnisse: diese Woche, sonst die letzten drei
   const recent = week.length ? sortMatches(week) : sortMatches(S.matches).slice(0, 3);
-  const results = recent.length ? `<section class="sec"><div class="sec-head"><h2>${week.length ? "Ergebnisse der Woche" : "Zuletzt gespielt"}</h2><a class="linkish" href="#matches">Alle Matches →</a></div>
+  const results = recent.length ? `<section class="sec"><div class="sec-head"><h2>${week.length ? "Ergebnisse der Woche" : "Zuletzt gespielt"}</h2><a class="linkish" href="#matches">Alle Matches<i class="go" aria-hidden="true"></i></a></div>
     <div class="match-list">${recent.map(matchRow).join("")}</div></section>` : "";
 
   // Erkenntnisse aus den letzten 30 Tagen (wie im Tab "Analyse", höchstens drei)
   const last30 = S.matches.filter((m) => (m.date || "") >= daysAgo(30));
   const tips = insights(last30).slice(0, 3);
-  const tipPanel = tips.length ? `<section class="sec"><div class="sec-head"><h2>Erkenntnisse</h2><a class="linkish" href="#analysis">Analyse →</a></div>
+  const tipPanel = tips.length ? `<section class="sec"><div class="sec-head"><h2>Erkenntnisse</h2><a class="linkish" href="#analysis">Analyse<i class="go" aria-hidden="true"></i></a></div>
     <p class="hint">Aus den letzten 30 Tagen.</p>
-    <div class="an-cards">${tips.map((x) => `<a class="an-card ${x.tone}" href="#analysis${x.sub ? "-" + x.sub : ""}"><b>${esc(x.title)}</b><span>${esc(x.text)}</span><small>Details →</small></a>`).join("")}</div></section>` : "";
+    <div class="an-cards">${tips.map((x) => `<a class="an-card ${x.tone}" href="#analysis${x.sub ? "-" + x.sub : ""}"><b>${esc(x.title)}</b><span>${esc(x.text)}</span><small>Details<i class="go" aria-hidden="true"></i></small></a>`).join("")}</div></section>` : "";
 
   // Form der Spieler (Wunsch Tim, 22.11.2026): wer gerade heiß ↑ oder kalt ↓ läuft, aus allen Matches
   const form = playerStats(S.matches).filter((s) => s.status !== "ex").map((s) => ({ s, f: formOf(s) })).filter((x) => x.f)

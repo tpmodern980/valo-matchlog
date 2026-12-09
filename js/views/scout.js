@@ -62,7 +62,7 @@ export function scoutPanel(name) {
     row("Ihre Agents", agents.length ? agents.map((a) => `<span class="tag">${esc(a.name)} ${a.n}×</span>`).join("")
       : '<span class="muted">unbekannt (dafür beim Eintragen das Gegner-Scoreboard mit auslesen)</span>'),
     row("Häufigste Comp", comp ? `${esc(comp.agents.join(" / "))} <span class="muted">(${comp.n}×, ${esc(comp.maps.join(", "))})</span>` : ""),
-    row("Veto-Vorschlag", s.veto ? `<b>${esc(s.veto.ban.map)}</b> bannen · <b>${esc(s.veto.pick.map)}</b> picken <a class="linkish" href="#veto">Veto-Helfer →</a>` : ""),
+    row("Veto-Vorschlag", s.veto ? `<b>${esc(s.veto.ban.map)}</b> bannen · <b>${esc(s.veto.pick.map)}</b> picken <a class="linkish" href="#veto">Veto-Helfer<i class="go" aria-hidden="true"></i></a>` : ""),
     row("Baustellen gegen sie", s.work.map((w) => `<span class="tag">${esc(w.text)}${w.n > 1 ? ` ${w.n}×` : ""}</span>`).join("")),
   ].join("");
   const btn = planHookOn()

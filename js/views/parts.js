@@ -3,6 +3,7 @@ import { S } from "../state.js";
 import { TYPES, MAPS, RES_LABEL } from "../constants.js";
 import { esc, norm, fmtDate } from "../util.js";
 import { result, rangeOptions } from "../stats.js";
+import { isNew } from "../flair.js";
 
 // Filterzeile (Art, Map, Zeitraum). Änderungen fängt main.js über data-filter ab.
 // Muss vor filtered() aufgerufen werden: räumt einen gemerkten Map-Filter weg, den es nicht mehr gibt.
@@ -45,7 +46,7 @@ export function matchRow(m, mapNo = 0) {
   const clipN = S.clips.filter((c) => c.matchId === m.id).length;
   return `<a class="mrow ${r}" href="#match-${esc(m.id)}">
       <div class="mrow-date"><b>${esc(d.day)}</b>${esc(d.wd)}</div>
-      <div class="mrow-main"><div class="mrow-map">${esc(m.map || "Map?")}</div>
+      <div class="mrow-main"><div class="mrow-map">${esc(m.map || "Map?")}${isNew(m) ? '<span class="new-tag" title="Neu seit deinem letzten Besuch">Neu</span>' : ""}</div>
         <div class="mrow-sub">${mapNo ? `<span class="tag">Map ${mapNo}</span>` : ""}<span class="tag">${esc(m.type || "Match")}</span>vs ${esc(m.opponent || "unbekannt")}${clipN ? ` · ${clipN} ${clipN === 1 ? "Clip" : "Clips"}` : ""}</div></div>
       <div class="score">${esc(m.scoreUs ?? "?")}<span class="sep">:</span>${esc(m.scoreThem ?? "?")}</div>
       <div class="res ${r}">${RES_LABEL[r]}</div>

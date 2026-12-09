@@ -42,7 +42,7 @@ export function opponentsView() {
 }
 
 export function opponentView(name) {
-  const back = '<a class="back" href="#opponents">← Alle Gegner</a>';
+  const back = '<a class="back" href="#opponents"><i class="goback" aria-hidden="true"></i>Alle Gegner</a>';
   if (!S.loaded.matches) return back + '<p class="loading">Lade Matches …</p>';
   const key = oppKey(name);
   // Name aus allen Matches (auch wenn die Filter gerade keines übrig lassen)

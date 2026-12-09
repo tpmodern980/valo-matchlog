@@ -31,6 +31,7 @@ import * as comparePages from "./views/compare.js";
 import * as scoutPages from "./views/scout.js";
 import { startPwa } from "./pwa.js";
 import { autoRelink, relinkAgain } from "./relink.js";
+import { decorate, newPage } from "./flair.js";
 
 // Darf der Nutzer die eigentliche App sehen? Nur angemeldet und freigeschaltet (oder in der Vorschau).
 const inApp = () => S.mode === "app";
@@ -151,13 +152,15 @@ function render() {
   for (const id in kept) { const el = document.getElementById(id); if (el && el.hasAttribute("data-keep")) el.value = kept[id]; }
   // Clips der Match-Seite auf Stand bringen. Ist die Match-Seite nicht mehr offen, wird hier der Player beendet.
   clipPages.syncClips();
+  // Winrate-Balken, hochzählende Zahlen, Neu-Markierung am Tab (js/flair.js)
+  decorate(main);
   if (activeId) { const el = document.getElementById(activeId); if (el && el !== document.activeElement) el.focus(); }
 }
 
 onChange(render);
 // Beim Seitenwechsel verschwindet eine alte Meldung (sonst stünde sie auf der nächsten Seite wieder da)
 // Ein offenes Match-Formular geht dabei zu (z. B. beim Zurück-Knopf des Handys).
-window.addEventListener("hashchange", () => { matchForm.closeEditor(); S.msg = null; render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { matchForm.closeEditor(); S.msg = null; newPage(); render(); window.scrollTo(0, 0); });
 
 // Filter oben (Art, Map, Zeitraum) gelten für alle Ansichten
 document.addEventListener("change", (e) => {

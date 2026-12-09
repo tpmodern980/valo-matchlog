@@ -222,3 +222,28 @@ td { border-bottom-color: var(--line); }
   .tab { font-size: 19px; padding-inline: 8px; }
   .top .wrap { column-gap: 14px; }
 }
+
+/* ---------- Kleine Extras (js/flair.js) ---------- */
+/* Pfeile in Links als Icon */
+.go, .goback { display: inline-block; width: .95em; height: .95em; vertical-align: -.14em; background: currentColor; }
+.go { margin-left: 5px; -webkit-mask: var(--i-arrow-right) center / contain no-repeat; mask: var(--i-arrow-right) center / contain no-repeat; }
+.goback { margin-right: 5px; -webkit-mask: var(--i-arrow-left) center / contain no-repeat; mask: var(--i-arrow-left) center / contain no-repeat; }
+.wk-nav .go, .wk-nav .goback { width: 18px; height: 18px; margin: 0; vertical-align: middle; }
+a:hover > .go { transform: translateX(2px); }
+@media (prefers-reduced-motion: no-preference) { .go { transition: transform .15s; } }
+
+/* Winrate-Balken unter der Zahl */
+.wr-bar { display: block; height: 4px; max-width: 150px; margin: 4px 0 6px; border-radius: 2px; background: var(--loss-soft); overflow: hidden; }
+.wr-bar i { display: block; height: 100%; border-radius: 2px; background: var(--win); }
+
+/* Neu seit dem letzten Besuch */
+.new-tag {
+  display: inline-block; margin-left: 8px; padding: 2px 7px 1px; border-radius: var(--round); vertical-align: middle;
+  font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: .02em; text-transform: none; line-height: 1.3;
+  background: var(--accent); color: var(--accent-ink);
+}
+.tab-new {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 2px; margin-top: -4px;
+  border-radius: var(--round); background: var(--accent); color: var(--accent-ink);
+  font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0;
+}

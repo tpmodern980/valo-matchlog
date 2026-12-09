@@ -313,9 +313,9 @@ export function planView(id) {
   start = mondayOf(start);
   const w = weekOf(start);
   const nav = `<div class="wk-nav">
-      <a class="btn small" href="${planLink(addDays(start, -7))}" aria-label="Vorherige Woche">←</a>
+      <a class="btn small" href="${planLink(addDays(start, -7))}" aria-label="Vorherige Woche"><i class="goback" aria-hidden="true"></i></a>
       <div class="wk-title"><b>${esc(weekLabel(start))}</b>${start === thisWeek ? '<span class="tag">diese Woche</span>' : start === addDays(thisWeek, 7) ? '<span class="tag">nächste Woche</span>' : ""}</div>
-      <a class="btn small" href="${planLink(addDays(start, 7))}" aria-label="Nächste Woche">→</a>
+      <a class="btn small" href="${planLink(addDays(start, 7))}" aria-label="Nächste Woche"><i class="go" aria-hidden="true"></i></a>
     </div>`;
   const head = `<div class="view-head"><div><div class="eyebrow">Team</div><h1>Planung</h1>
     <p>Umfrage „Wann könnt ihr?“ für die Woche, darunter der Wochenplan und die Wochenziele. Abstimmen und Ziele anlegen können alle, Umfrage und Plan erstellt ein Admin.</p></div></div>`;

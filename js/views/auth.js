@@ -55,7 +55,7 @@ export function loginView() {
         ${msgBox()}
         <button class="btn primary block" type="submit">Link senden</button>
       </form>
-      <button class="linkish" type="button" data-action="auth-tab" data-tab="login">← Zurück zur Anmeldung</button>
+      <button class="linkish" type="button" data-action="auth-tab" data-tab="login"><i class="goback" aria-hidden="true"></i>Zurück zur Anmeldung</button>
     </section>`;
   }
   const reg = S.authTab === "register";

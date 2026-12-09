@@ -575,6 +575,8 @@ Auf den Handys erscheint das neue Icon auf dem Home-Bildschirm erst nach einiger
 
 **Akzentfarbe ans Logo anpassen:** Das Aussehen der App steht in `css/look.css` (Farben, Schrift Teko, runde Knöpfe, Farbverläufe). Ist das fertige Logo in einem anderen Lila, oben in `css/look.css` den Wert `--accent` (und den dunklen Hintergrund dazu `--accent-soft`) ändern. Die Statusleiste am Handy nimmt die Farbe aus `index.html` (`theme-color`) und `manifest.webmanifest`. Die App ist immer dunkel, auch wenn das Handy auf hell steht.
 
+**Kleine Extras** (`js/flair.js`): Die großen Zahlen zählen beim Öffnen einer Seite kurz hoch (nicht bei „Bewegung reduzieren“ im Handy). Unter der Winrate steht ein Balken. In der Planung wechselt Wischen nach links/rechts die Woche. Matches, die seit deinem letzten Besuch jemand anderes eingetragen hat, tragen „Neu“, die Anzahl steht am Tab „Matches“. Als letzter Besuch zählt, wann du die App zuletzt verlassen hast (pro Gerät).
+
 **Name ändern:** Der Name steht in `js/config.js` (`APP_NAME`), in `index.html` (`<title>`, Kopfzeile, `apple-mobile-web-app-title`) und in `manifest.webmanifest` (`name`, `short_name`; der kurze Name steht unter dem Icon, höchstens etwa 12 Zeichen). Die Adresse `…/valo-matchlog/` bleibt davon unberührt.
 
 ## Hinweise fürs Team
