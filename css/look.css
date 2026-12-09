@@ -252,3 +252,5 @@ a:hover > .go { transform: translateX(2px); }
 .cu-ghost, .cu-live { font-style: normal; }
 .cu-ghost { visibility: hidden; }
 .cu-live { position: absolute; left: 0; top: 0; white-space: nowrap; }
+/* Große Zahlen nie umbrechen (zu lange Werte macht js/flair.js kleiner) */
+.stat b { white-space: nowrap; overflow: hidden; }

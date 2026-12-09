@@ -122,8 +122,23 @@ document.addEventListener("touchend", (e) => {
   location.hash = link.getAttribute("href");
 }, { passive: true });
 
+// ---------- Große Zahlen in einer Zeile ----------
+// Lange Werte wie "24–17–2" würden am Strich umbrechen. Stattdessen bleibt alles in einer Zeile
+// und die Schrift wird so weit kleiner, bis es in die Kachel passt.
+function fitStats(root) {
+  root.querySelectorAll(".summary .stat b").forEach((el) => {
+    el.style.fontSize = "";
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 1 && size > 26) {
+      size -= 2;
+      el.style.fontSize = size + "px";
+    }
+  });
+}
+
 // Nach jedem Zeichnen der Ansicht aufrufen (main.js)
 export function decorate(root) {
+  fitStats(root);
   winrateBars(root);
   countUp(root);
   markTab();
