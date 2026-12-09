@@ -75,17 +75,25 @@ function countUp(root) {
     counted.add(key);
     const parts = [];
     text.replace(NUM, (n) => { parts.push({ n: Number(n.replace(",", ".")), dec: (n.split(",")[1] || "").length }); return n; });
+    // Platz halten: Der Endwert steht unsichtbar darin und bestimmt die Größe, die laufende Zahl liegt darüber.
+    // So verschiebt sich nichts, auch wenn die Zahl beim Hochzählen schmaler ist als am Ende.
+    el.textContent = "";
+    const ghost = document.createElement("i"), live = document.createElement("i");
+    ghost.className = "cu-ghost"; ghost.textContent = text;
+    live.className = "cu-live"; live.setAttribute("aria-hidden", "true");
+    el.append(ghost, live);
+    el.classList.add("cu");
     const t0 = performance.now(), dur = 700;
-    el.style.minWidth = el.offsetWidth + "px";   // Breite halten, damit nichts springt
     const step = (now) => {
       if (!el.isConnected) return;
       const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      if (k >= 1) { el.classList.remove("cu"); el.textContent = text; return; }
       let j = 0;
-      el.textContent = k >= 1 ? text : text.replace(NUM, () => {
+      live.textContent = text.replace(NUM, () => {
         const p = parts[j++];
         return (p.n * e).toFixed(p.dec).replace(".", ",");
       });
-      if (k < 1) requestAnimationFrame(step); else el.style.minWidth = "";
+      requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   });
