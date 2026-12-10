@@ -319,7 +319,7 @@ Oben im Bereich **„Analyse“ → „Maps“** gibt jeder pro Map 1–5 Sterne
 
 ## Menü (seit 22.11.2026)
 
-Übersicht · Matches · Spieler · Analyse · Strats · Planung · Team. **Maps** und **Gegner** stehen jetzt als Unterreiter in **Analyse** (zusammen mit Überblick, Pistols, Comps, Vergleich). Auf der Gegner-Seite stehen unten auch die Agents und Comps der Gegner. Im Filter „Zeitraum“ gibt es zusätzlich **Letzte 7 Tage** und **Letzte 10 Matches**.
+Übersicht · Matches · Spieler · Analyse · Strats · Planung · Team. **Maps** und **Gegner** stehen jetzt als Unterreiter in **Analyse** (zusammen mit Überblick, Pistols, Comps, Vergleich). Auf der Gegner-Seite stehen unten auch die Agents und Comps der Gegner. Im Filter „Zeitraum“ gibt es zusätzlich **Heute** (nur die Matches von heute), **Letzte 7 Tage** und **Letzte 10 Matches**.
 
 **Startseite:** zeigt zusätzlich die **Form der Spieler** (Pfeile). Der **Wochenrückblick** (App und Discord) nennt, wer heiß ↑ oder kalt ↓ läuft. **Discord-Ergebnis:** Agent steht am Spielernamen, darunter der Stand der Wochenziele.
 

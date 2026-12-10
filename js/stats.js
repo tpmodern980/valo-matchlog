@@ -2,7 +2,7 @@
 // Alle Statistiken (Team, Spieler, Maps, Gegner) rechnen auf der Liste aus filtered().
 import { S } from "./state.js";
 import { MAPS } from "./constants.js";
-import { num, norm, daysAgo } from "./util.js";
+import { num, norm, daysAgo, today } from "./util.js";
 
 // W = Sieg, L = Niederlage, D = Unentschieden, Q = offen (Score fehlt)
 export function result(m) {
@@ -13,9 +13,9 @@ export function result(m) {
 
 // Matches nach den Filtern oben (Art, Map, Zeitraum). Gelöschte sind schon vorher aussortiert.
 // anyMap: Die Maps-Seite vergleicht alle Maps, dort gilt der Map-Filter nicht (und wird auch nicht angezeigt).
-// Zeitraum: "alle", eine Zahl Tage ("7", "30", "90"), "last10" = die 10 neuesten Matches (nach Art und Map gefiltert)
+// Zeitraum: "alle", "heute" (nur Matches mit dem heutigen Datum, seit 10.12.2026), eine Zahl Tage ("7", "30", "90"), "last10" = die 10 neuesten Matches (nach Art und Map gefiltert)
 // oder "act:JJJJ-MM-TT" = ein Act aus config/team.seasons (vom Start bis zum Start des nächsten Acts).
-export const RANGES = [["alle", "Gesamt"], ["7", "Letzte 7 Tage"], ["30", "Letzte 30 Tage"], ["90", "Letzte 90 Tage"], ["last10", "Letzte 10 Matches"]];
+export const RANGES = [["alle", "Gesamt"], ["heute", "Heute"], ["7", "Letzte 7 Tage"], ["30", "Letzte 30 Tage"], ["90", "Letzte 90 Tage"], ["last10", "Letzte 10 Matches"]];
 const seasons = () => (S.team && S.team.seasons) || [];
 // Alle Zeiträume für den Filter: die festen und die Acts (neuester zuerst, der aktuelle als "Aktueller Act")
 export function rangeOptions() {
@@ -32,10 +32,12 @@ export function filtered({ anyMap = false, anyRange = false } = {}) {
   const days = /^\d+$/.test(f.range) ? Number(f.range) : null;
   const cutoff = days ? daysAgo(days) : null;
   const act = String(f.range).startsWith("act:") ? actSpan(f.range) : null;
+  const day = today();
   const list = S.matches.filter((m) =>
     (f.type === "alle" || m.type === f.type) &&
     (anyMap || f.map === "alle" || norm(m.map) === norm(f.map)) &&
     (!cutoff || (m.date || "") >= cutoff) &&
+    (f.range !== "heute" || m.date === day) &&
     (!act || ((m.date || "") >= act.from && (!act.to || (m.date || "") < act.to))));
   return f.range === "last10" ? sortMatches(list).slice(0, 10) : list;
 }
