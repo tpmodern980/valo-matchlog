@@ -254,3 +254,45 @@ a:hover > .go { transform: translateX(2px); }
 .cu-live { position: absolute; left: 0; top: 0; white-space: nowrap; }
 /* Große Zahlen nie umbrechen (zu lange Werte macht js/flair.js kleiner) */
 .stat b { white-space: nowrap; overflow: hidden; }
+
+/* ---------- Spieler: die Besten und die kompakte Tabelle (Wunsch Tim, 20.12.2026) ---------- */
+.ps-title { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 24px; }
+.filters.compact .field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ps-tops { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.ps-top { display: block; min-width: 0; padding: 14px 12px; border-radius: 14px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.ps-top:hover { filter: brightness(1.12); }
+.ps-top span { display: block; font-size: 13px; color: var(--muted); }
+.ps-top abbr { text-decoration: none; }
+.ps-top b { display: block; font-family: var(--font-display); font-size: 36px; font-weight: 600; line-height: 1.1; color: var(--accent); white-space: nowrap; }
+.ps-top em { display: block; font-style: normal; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pstats td.ps-kd { font-family: var(--font-display); font-size: 26px; font-weight: 600; line-height: 1; }
+.ps-ag { display: none; }
+@media (max-width: 640px) {
+  .ps-head > .ps-title { width: 100%; align-items: center; }
+  .filters.compact { flex-wrap: nowrap; gap: 8px; }
+  .filters.compact .field { flex: 1 1 0; min-width: 0; }
+  .filters.compact select { width: 100%; min-height: 44px; padding-inline: 10px 2px; font-size: 16px; text-overflow: ellipsis; }
+  /* Echte Tabelle statt einer Karte pro Spieler: alle untereinander vergleichbar */
+  .rtable.pstats { display: table; width: 100%; table-layout: fixed; }
+  .pstats .x { display: none; }
+  .pstats thead { position: static; display: table-header-group; width: auto; height: auto; clip-path: none; }
+  .pstats tbody { display: table-row-group; }
+  .pstats tr, .pstats tr.grp { display: table-row; }
+  .pstats th, .pstats td, .pstats tr.grp th { display: table-cell; }
+  .pstats thead th { padding: 8px 0; }
+  .pstats thead th:nth-child(1) { width: 33%; padding-left: 16px; }
+  .pstats thead th:nth-child(2) { width: 16%; }
+  .pstats thead th:nth-child(3) { width: 15%; }
+  .pstats thead th:nth-child(4) { width: 11%; }
+  .pstats thead th:nth-child(5) { width: 25%; padding-right: 14px; }
+  .pstats tr.grp th { padding: 8px 16px; }
+  .pstats td { padding: 10px 0; border-bottom: 1px solid var(--line); text-align: right; vertical-align: middle; white-space: nowrap; }
+  .pstats td.ps-kd { font-size: 26px; padding-top: 13px; }
+  .pstats td::before { content: none; }
+  .pstats td.name { padding-left: 16px; text-align: left; font-family: var(--font-body); font-size: 16px; overflow: hidden; }
+  .pstats td.name .avatar { display: none; }
+  .pstats td.name .plink { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .pstats .ps-ag { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 400; color: var(--muted); }
+  .pstats td:nth-child(5) { padding-right: 14px; font-size: 14px; }
+  .pstats tbody:last-child tr:last-child td { border-bottom: 0; }
+}

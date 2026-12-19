@@ -107,10 +107,9 @@ const block = (title, list, emptyText) => `<h3 class="group">${title} <span>${li
 
 export function playersView() {
   // Kopf zuerst: filterBar räumt veraltete Filter weg, bevor die Statistik rechnet
-  const head = `<div class="view-head"><div><div class="eyebrow">Team</div><h1>Spieler</h1>
-    <p>Statistik pro Spieler, Stammspieler und Subs getrennt. Darunter das Roster mit den Ingame-Namen, über die die App die Spieler erkennt.</p>
-    ${myPlayerId() ? `<p><a class="btn small" href="#player-${esc(encodeURIComponent(myPlayerId()))}">Mein Profil</a></p>` : ""}</div>
-    <div class="head-side">${filterBar(true)}</div></div>`;
+  const head = `<div class="view-head ps-head"><div class="ps-title"><div><div class="eyebrow">Team</div><h1>Spieler</h1></div>
+    ${myPlayerId() ? `<a class="btn" href="#player-${esc(encodeURIComponent(myPlayerId()))}">Mein Profil</a>` : ""}</div>
+    <div class="head-side">${filterBar(true, true, true)}</div></div>`;
   if (!S.loaded.players) return head + '<p class="loading">Lade Spieler …</p>';
 
   // Der aufgeklappte Spieler ist weg (z. B. von jemand anderem entfernt): zuklappen
@@ -141,7 +140,7 @@ export function playersView() {
 
   return head + playerTable()
     + `<section class="panel"><div class="panel-head"><h2>Roster</h2><span class="hint">${count}</span></div>
-        <div class="panel-body">${body}</div></section>
+        <div class="panel-body"><p class="hint">Über die Ingame-Namen erkennt die App die Spieler auf Screenshots.</p>${body}</div></section>
       <section class="panel"><div class="panel-head"><h2>Spieler hinzufügen</h2></div>
         <div class="panel-body">${addForm}</div></section>`;
 }

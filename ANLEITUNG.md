@@ -325,6 +325,8 @@ Oben im Bereich **„Analyse“ → „Maps“** gibt jeder pro Map 1–5 Sterne
 
 **Acts / Saisons:** Im Tab „Team“ → „Acts / Saisons“ legt ein Admin Acts mit Namen und Startdatum an (z. B. „V26 Act 6“ ab 27.10.). Sie stehen dann im Filter „Zeitraum“, der neueste als „Aktueller Act“. Ein Act geht bis zum Start des nächsten. Gespeichert in `config/team` (keine neue Regel nötig).
 
+**Spieler-Tabelle (seit 20.12.2026):** Oben stehen die Besten (K/D, First Bloods pro Match, Form; nur Spieler mit mindestens einem Drittel der meisten Matches), darunter die Tabelle, sortiert nach K/D. Am Handy zeigt sie K/D, KPR, FB und Form, alle weiteren Werte stehen am PC und auf der Spieler-Seite.
+
 **Form-Trend:** In der Spieler-Tabelle und auf jeder Spieler-Seite zeigt ein Pfeil, wie die letzten 5 Matches im Vergleich zum Schnitt laufen (KPR, ab ±10 % ↑ bzw. ↓; die K/D steht im Tooltip). Braucht mindestens 6 Matches mit Kills und Score.
 
 ## Matches suchen und doppelte Matches

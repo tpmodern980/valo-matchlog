@@ -45,7 +45,9 @@ function trialNote(p) {
 
 const STATUS = { stamm: "Stammspieler", sub: "Sub", trial: "Trial (Probespieler)", staff: "Staff", ex: "Nicht mehr im Roster" };
 
-// Beste KPR zuerst, Spieler ohne Wert unten
+// Tabelle: beste K/D zuerst, Spieler ohne Wert unten
+const byKd = (a, b) => (b.kd ?? -1) - (a.kd ?? -1) || b.n - a.n || a.name.localeCompare(b.name, "de");
+// Diagramm: beste KPR zuerst
 const byKpr = (a, b) => (b.kpr ?? -1) - (a.kpr ?? -1) || b.n - a.n || a.name.localeCompare(b.name, "de");
 // K/D/A zusammengezählt. Ein Wert, der in keinem Match eingetragen ist, wird "–" (nicht 0).
 const kda = (s) => ["kills", "deaths", "assists"].map((f) => s.series.some((x) => x[f] !== null) ? s[f] : "–").join(" / ");
@@ -68,13 +70,31 @@ export function formBadge(s) {
 // Am Handy wird aus jeder Zeile eine Karte: Die Beschriftung steht dann über dem Wert (data-label)
 const cell = (label, value, cls = "") => `<td data-label="${esc(label)}"${cls ? ` class="${cls}"` : ""}>${value}</td>`;
 
+// Auf dem Handy bleiben nur die ersten fünf Spalten (class "x" = nur am PC), die Agents stehen dort klein unter dem Namen
 function statRow(s) {
+  const top = s.agents.slice(0, 2).map((a) => esc(a.name)).join(", ");
   const agents = s.agents.slice(0, 3).map((a) => `${esc(a.name)} <span class="muted">${a.n}</span>`).join(" · ") || "–";
-  return `<tr><td class="name">${link(s)}</td>
-    ${cell("Matches", s.n)}${cell("Win%", pct(s.wr))}${cell("K/D", fmt2(s.kd), "strong")}${cell("KPR", fmt2(s.kpr), "strong")}${cell("Form", formBadge(s))}
-    ${cell("K/D/A", s.n ? kda(s) : "–", "span2")}
-    ${cell("FB/Match", fmt1(s.fbPer))}${cell("Plants", s.plantsN ? fmt0(s.plants) : "–")}${cell("Defuses", s.defusesN ? fmt0(s.defuses) : "–")}
-    ${cell("Agents", agents, "l span3")}</tr>`;
+  return `<tr><td class="name">${link(s)}<small class="ps-ag">${s.n ? top || "–" : "noch kein Match"}</small></td>
+    ${cell("K/D", fmt2(s.kd), "ps-kd")}${cell("KPR", fmt2(s.kpr))}${cell("FB/Match", fmt1(s.fbPer))}${cell("Form", formBadge(s))}
+    ${cell("Matches", s.n, "x")}${cell("Win%", pct(s.wr), "x")}${cell("K/D/A", s.n ? kda(s) : "–", "x")}
+    ${cell("Plants", s.plantsN ? fmt0(s.plants) : "–", "x")}${cell("Defuses", s.defusesN ? fmt0(s.defuses) : "–", "x")}
+    ${cell("Agents", agents, "l x")}</tr>`;
+}
+
+// Die Besten über der Tabelle: K/D, First Bloods pro Match und Form. Nur wer mindestens ein Drittel so viele Matches
+// hat wie der Spieler mit den meisten, damit nicht jemand mit einem einzigen guten Match oben steht.
+function leaders(stats) {
+  const most = Math.max(0, ...stats.map((s) => s.n));
+  const pool = stats.filter((s) => s.status !== "ex" && s.n && s.n * 3 >= most);
+  const best = (title, value, text) => {
+    const top = pool.filter((s) => value(s) !== null).sort((a, b) => value(b) - value(a) || b.n - a.n)[0];
+    return top ? `<a class="ps-top" href="#player-${esc(encodeURIComponent(top.id))}"><span>${title}</span><b>${text(top)}</b><em>${esc(top.name)}</em></a>` : "";
+  };
+  const delta = (s) => { const f = formOf(s); return f ? f.delta : null; };
+  const cards = best("Beste K/D", (s) => s.kd, (s) => fmt2(s.kd))
+    + best('<abbr title="First Bloods pro Match">FB pro Match</abbr>', (s) => s.fbPer, (s) => fmt1(s.fbPer))
+    + best("Beste Form", delta, (s) => signedPct(delta(s)));
+  return cards ? `<div class="ps-tops">${cards}</div>` : "";
 }
 
 // Statistik-Tabelle und KPR-Diagramm für den Spieler-Tab. filterBar muss vorher gelaufen sein.
@@ -84,14 +104,14 @@ export function playerTable() {
   if (!list.length) return noMatches("Hier steht dann für jeden Spieler K/D, KPR und mehr.");
   const stats = playerStats(list);
   const blocks = BLOCKS.map(([status, title]) => {
-    const rows = stats.filter((s) => s.status === status).sort(byKpr);
+    const rows = stats.filter((s) => s.status === status).sort(byKd);
     if (!rows.length) return "";
-    return `<tbody><tr class="grp"><th colspan="11">${title} <span>${rows.length}</span></th></tr>${rows.map(statRow).join("")}</tbody>`;
+    return `<tbody><tr class="grp"><th colspan="5">${title} <span>${rows.length}</span></th><th class="x" colspan="6"></th></tr>${rows.map(statRow).join("")}</tbody>`;
   }).join("");
-  const table = `<section class="panel"><div class="panel-head"><h2>Statistik</h2><span class="hint">${nMatches(list.length)} · Tipp auf einen Namen für die Detailseite</span></div>
+  const table = `<section class="panel"><div class="panel-head"><h2>Statistik</h2><span class="hint">${nMatches(list.length)} · Name antippen für Details</span></div>
     <div class="table-wrap"><table class="rtable pstats">
-      <thead><tr><th>Spieler</th><th>Matches</th><th>Win%</th><th>K/D</th><th title="Kills pro Runde">KPR</th><th title="KPR der letzten ${FORM_N} Matches gegenüber dem Schnitt">Form</th><th title="Kills / Deaths / Assists, zusammengezählt">K/D/A</th>
-        <th title="First Bloods pro Match">FB/Match</th><th>Plants</th><th>Defuses</th><th class="l">Agents</th></tr></thead>
+      <thead><tr><th>Spieler</th><th aria-sort="descending">K/D ↓</th><th title="Kills pro Runde">KPR</th><th title="First Bloods pro Match">FB</th><th title="KPR der letzten ${FORM_N} Matches gegenüber dem Schnitt">Form</th><th class="x">Matches</th><th class="x">Win%</th><th class="x" title="Kills / Deaths / Assists, zusammengezählt">K/D/A</th>
+        <th class="x">Plants</th><th class="x">Defuses</th><th class="l x">Agents</th></tr></thead>
       ${blocks}</table></div></section>`;
 
   const ranked = stats.filter((s) => s.kpr !== null).sort(byKpr);
@@ -101,7 +121,7 @@ export function playerTable() {
       unit: "KPR", empty: "Noch keine Werte: Für die KPR braucht ein Match den Score und die Kills.",
     }),
     chartTable(["Spieler", "Kills", "Runden", "KPR"], ranked.map((s) => [s.name, s.kprK, s.kprR, fmt2(s.kpr)])));
-  return table + chart;
+  return leaders(stats) + table + chart;
 }
 
 // ---------- Detailseite ----------
