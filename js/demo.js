@@ -225,10 +225,12 @@ export function loadDemo() {
     pdemo5: [["18", "19"], ["19"], ["19", "20"], ["no"], ["19", "20"], ["18:00", "18:30"], ["20"]],
     pdemo6: [["no"], ["20"], [], ["19", "20"], ["18", "19", "20"], ["no"], []],
   };
+  // Umfrage mit Zeitraum (js/views/plan.js): aus den Uhrzeiten wird "von der ersten bis zwei Stunden nach der letzten"
+  const toRange = (r) => r[0] === "no" ? r : [`${r[0].slice(0, 2)}:00-${parseInt(r[r.length - 1], 10) + 2}:00`];
   const votes = {};
   for (const [pid, rows] of Object.entries(pattern)) {
     const picks = {};
-    rows.forEach((r, i) => { if (r.length) picks[days[i].date] = r; });
+    rows.forEach((r, i) => { if (r.length) picks[days[i].date] = toRange(r); });
     // Kairo ist der angemeldete Beispiel-Admin (uid "demo"), die anderen bekommen erfundene Konten
     const name = PLAYERS.find((p) => p.id === pid).name;
     votes[pid === "pdemo1" ? "demo" : "u" + pid] = { email: name.toLowerCase() + "@example.com", playerId: pid, name, picks, at: now };
@@ -253,7 +255,7 @@ export function loadDemo() {
     ratings["u" + pid] = { email: name.toLowerCase() + "@example.com", name, stars, ban, at: now - 86400000 };
   }
   setLocal("weeks", [
-    { id: "wdemo1", start: monday, days, votes, plan, pollPostedAt: now - 5 * 86400000, planPostedAt: null, createdAt: now - 6 * 86400000, createdBy: null, deleted: false },
+    { id: "wdemo1", mode: "range", start: monday, days, votes, plan, pollPostedAt: now - 5 * 86400000, planPostedAt: null, createdAt: now - 6 * 86400000, createdBy: null, deleted: false },
     { id: "mappool", kind: "mappool", ratings, createdAt: now - 3 * 86400000, createdBy: null, deleted: false },
     // Wochenziele (Tab "Planung", js/goals.js): drei für diese Woche, zwei für die Vorwoche (zum Übernehmen und Prüfen)
     { id: "goals-" + monday.replace(/-/g, ""), kind: "goals", week: monday, createdAt: now - 6 * 86400000, createdBy: null, deleted: false, goals: {

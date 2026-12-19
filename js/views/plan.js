@@ -80,9 +80,10 @@ export const planLink = (start) => "#plan-" + compact(start);
 let creating = false;   // Formular "Umfrage erstellen" offen
 let editId = null;      // Plan-Eintrag, der gerade bearbeitet wird ("new" = neuer)
 let busy = false;
+let openDay = null;     // Tag, der in der Zeitraum-Umfrage gerade offen ist
 let oppId = null;
 let lineupId = null;    // Plan-Eintrag, bei dem gerade die Aufstellung gewählt wird       // Plan-Eintrag, bei dem gerade "+ Gegner" offen ist (Gegner erst am Spieltag bekannt)
-window.addEventListener("hashchange", () => { creating = false; editId = null; });
+window.addEventListener("hashchange", () => { creating = false; editId = null; openDay = null; });
 
 // Wann wurde der Rückblick einer Woche gepostet? Steht am Wochenplan (recapPostedAt) und, seit 22.11.2026, auch in
 // weeks/recaps (posted.w<JJJJMMTT>): Wochen ohne Plan in der App haben kein eigenes Dokument (Hinweis auf der Startseite).
@@ -326,8 +327,8 @@ export function planView(id) {
   // Wochenziele (js/views/goals.js): gibt es für jede Woche, auch ohne Umfrage
   const goals = goalsPanel(start);
   if (!w) return head + nav + (over ? recap + goals : "") + (S.isAdmin ? createPanel(start) : '<div class="empty"><h2>Noch keine Umfrage</h2><p>Für diese Woche hat noch niemand eine Umfrage erstellt.</p></div>') + (over ? "" : goals + recap);
-  if (over) return head + nav + recap + goals + planPanel(w) + overviewPanel(w) + votePanel(w) + (S.isAdmin ? adminPanel(w) : "");
-  return head + nav + votePanel(w) + overviewPanel(w) + planPanel(w) + goals + recap + (S.isAdmin ? adminPanel(w) : "");
+  if (over) return head + nav + recap + goals + planPanel(w) + (isRangeWeek(w) ? boardPanel(w) : overviewPanel(w) + votePanel(w)) + (S.isAdmin ? adminPanel(w) : "");
+  return head + nav + (isRangeWeek(w) ? boardPanel(w) : votePanel(w) + overviewPanel(w)) + planPanel(w) + goals + recap + (S.isAdmin ? adminPanel(w) : "");
 }
 
 // ---------- Wochenrückblick (js/recap.js) ----------
@@ -395,27 +396,91 @@ function createPanel(start) {
     </div></section>`;
 }
 
-// Abstimmen mit Zeitraum: pro Tag "ab" und "bis" (gespeichert, sobald beides gewählt ist) oder "kann nicht"
-function rangeVotes(w, picks) {
-  return `<div class="pv-days">${(w.days || []).map((day) => {
-    const mine = picks[day.date] || [], no = mine.includes("no"), r = rangeOf(mine.find((x) => rangeOf(x)));
-    const sel = (part, list, cur) => `<select id="pr-${part}-${day.date}" data-change="plan-range" data-week="${esc(w.id)}" data-date="${day.date}" aria-label="${part === "from" ? "ab" : "bis"} am ${esc(dayLabel(day.date))}"${no ? " disabled" : ""}>
-        <option value="">${part === "from" ? "ab …" : "bis …"}</option>${list.map((t) => `<option value="${t}"${t === cur ? " selected" : ""}>${t}</option>`).join("")}</select>`;
-    return `<div class="pv-day pv-range"><div class="pv-label"><b>${esc(dayLabel(day.date))}</b><span class="tag">${esc(kindLabel(day.kind))}</span></div>
-      <div class="pr-row">${sel("from", RANGE_FROM, r && r.from)}<span class="pr-dash">–</span>${sel("to", RANGE_TO, r && r.to)}
-        <button class="chip-btn no" type="button" data-action="plan-pick" data-week="${esc(w.id)}" data-date="${day.date}" data-slot="no" aria-pressed="${no}">kann nicht</button>
-        <span class="pr-state">${no ? '<span class="st-x">✗ kann nicht</span>' : r ? '<span class="st-ok">✓ gespeichert</span>' : '<span class="muted">noch offen</span>'}</span></div></div>`;
-  }).join("")}</div>
-  <p class="hint">Pro Tag einstellen, <b>von wann bis wann</b> du kannst. Gespeichert wird, sobald „ab“ und „bis“ gewählt sind. Für einen Termin zählst du, wenn du ab dessen Beginn mindestens eine Stunde Zeit hast.</p>`;
+// Umfrage mit Zeitraum (Look seit 20.12.2026, Wunsch Tim): eine Zeile pro Tag von 12 bis 24 Uhr. Die Zahl zeigt, wie viele
+// ab dieser Stunde mindestens eine Stunde können (grün = mindestens FULL), der Strich darunter ist der eigene Zeitraum.
+// Ein Tipp auf einen Tag öffnet ihn unter den Zeilen: dort steht die eigene Eingabe und wer wann kann.
+const HOURS = halfHours(12, 23).filter((x) => x.endsWith(":00"));
+const hourEnd = (t) => String(Number(t.slice(0, 2)) + 1);
+// Aufeinanderfolgende Stunden zusammenfassen: ["19:00", "20:00", "22:00"] -> "19–21 Uhr und 22–23 Uhr"
+function spans(hours) {
+  const out = [];
+  for (const h of hours) {
+    const last = out[out.length - 1];
+    if (last && last[1] === String(Number(h.slice(0, 2)))) last[1] = hourEnd(h);
+    else out.push([String(Number(h.slice(0, 2))), hourEnd(h)]);
+  }
+  return out.map(([a, b]) => `${a}–${b} Uhr`).join(" und ");
+}
+function bestText(st) {
+  const ok = HOURS.filter((h) => st.slots[h].length >= FULL);
+  if (ok.length) return { ok: true, text: `Mindestens ${FULL} können: ${spans(ok)}` };
+  const max = Math.max(...HOURS.map((h) => st.slots[h].length));
+  if (!max) return { ok: false, text: "Noch keine Zeiträume" };
+  return { ok: false, text: `Noch keine ${FULL}. Am meisten (${max}): ${spans(HOURS.filter((h) => st.slots[h].length === max))}` };
 }
 
-function votePanel(w) {
-  const me = myPlayer(w), linked = myLink();
+function boardPanel(w) {
+  const days = w.days || [];
+  const me = myPlayer(w), linked = myLink(), votes = Boolean(me && me !== "none");
+  const picks = votes ? ((w.votes || {})[uid()] || {}).picks || {} : {};
+  const today = isoDate(new Date());
+  const todo = (d) => votes && d.date >= today && !(picks[d.date] || []).length;   // kommender Tag, noch nichts angegeben
+  if (!days.length) return '<section class="panel"><div class="panel-head"><h2>Wann könnt ihr?</h2></div><div class="panel-body"><p class="hint">Keine Tage in dieser Umfrage.</p></div></section>';
+  // Offener Tag: der angetippte, sonst der erste, der noch fehlt, sonst heute bzw. der nächste
+  if (!days.some((d) => d.date === openDay)) openDay = (days.find(todo) || days.find((d) => d.date >= today) || days[0]).date;
+
+  const stats = new Map(days.map((d) => [d.date, dayStats(w, d)]));
+  const restOn = (date) => (w.plan || []).some((e) => isRest(e) && e.date === date);
+  const full = days.filter((d) => HOURS.some((h) => stats.get(d.date).slots[h].length >= FULL)).length;
+  const pos = (t) => (toMin(t) - 12 * 60) / (12 * 60) * 100;
+
+  const rows = days.map((day) => {
+    const st = stats.get(day.date), mine = picks[day.date] || [], r = rangeOf(mine.find((x) => rangeOf(x))), no = mine.includes("no");
+    const f = fmtDate(day.date), open = day.date === openDay;
+    const own = !votes ? "" : no ? "du kannst nicht" : r ? `du kannst ${r.from} bis ${r.to}` : "du hast noch nichts angegeben";
+    const line = !votes ? "" : r ? `<i style="left:${pos(r.from)}%;width:${pos(r.to) - pos(r.from)}%"></i>` : no ? '<i class="no"></i>' : todo(day) ? '<i class="todo"></i>' : "";
+    return `<button class="vb-row" type="button" id="vb-${day.date}" data-action="plan-day" data-date="${day.date}" aria-pressed="${open}" aria-label="${esc([dayLabel(day.date), kindLabel(day.kind), own, bestText(st).text].filter(Boolean).join(", "))}">
+      <span class="vb-day"><b>${esc(f.wd.slice(0, 2))}</b><small>${esc(f.day)}</small></span>
+      <span class="vb-strip"><span class="vb-cells">${HOURS.map((h) => { const n = st.slots[h].length; return `<span class="${n >= FULL ? "ok" : "n" + n}">${n || ""}</span>`; }).join("")}</span><span class="vb-line">${line}</span></span></button>`;
+  }).join("");
+
+  const day = days.find((d) => d.date === openDay), st = stats.get(day.date), best = bestText(st);
+  const mine = picks[day.date] || [], no = mine.includes("no"), r = rangeOf(mine.find((x) => rangeOf(x)));
+  const sel = (part, list, cur) => `<select id="pr-${part}-${day.date}" data-change="plan-range" data-week="${esc(w.id)}" data-date="${day.date}" aria-label="${part === "from" ? "ab" : "bis"} am ${esc(dayLabel(day.date))}"${no ? " disabled" : ""}>
+      <option value="">${part === "from" ? "ab …" : "bis …"}</option>${list.map((t) => `<option value="${t}"${t === cur ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+  // Nach dem Speichern: ein Knopf zum nächsten Tag, der noch fehlt (erst danach, dann wieder von vorn)
+  const missing = days.filter((d) => d.date !== day.date && todo(d)), nextDay = missing.find((d) => d.date > day.date) || missing[0];
+  const form = !votes ? "" : `<div class="vb-form">${sel("from", RANGE_FROM, r && r.from)}${sel("to", RANGE_TO, r && r.to)}
+        <button class="chip-btn no" type="button" id="pr-no-${day.date}" data-action="plan-pick" data-week="${esc(w.id)}" data-date="${day.date}" data-slot="no" aria-pressed="${no}">kann nicht</button></div>
+      <div class="vb-state">${no ? '<span class="st-x">✗ kann nicht, gespeichert</span>' : r ? '<span class="st-ok">✓ gespeichert</span>' : '<span class="vb-open">Wähl „ab“ und „bis“, dann wird gespeichert.</span>'}
+        ${(no || r) && nextDay ? `<button class="btn small" type="button" data-action="plan-day" data-date="${nextDay.date}">Weiter: ${esc(dayLabel(nextDay.date))}</button>` : ""}</div>`;
+  const detail = `<div class="vb-detail" id="vb-detail"><div class="vb-top"><h3>${esc(dayLabel(day.date))}</h3><span class="tag">${esc(kindLabel(day.kind))}</span>${restOn(day.date) ? '<span class="tag rest">Ruhetag</span>' : ""}</div>
+      ${form}<p class="vb-best${best.ok ? " ok" : ""}">${esc(best.text)}</p>
+      ${st.ranges.length ? `<ul class="vb-people">${st.ranges.map((x) => `<li><span>${esc(x.name)}</span><b>${esc(x.text)}</b></li>`).join("")}</ul>` : ""}
+      ${st.no.length ? `<p class="vb-extra"><span class="st-x">kann nicht:</span> ${st.no.map(esc).join(", ")}</p>` : ""}
+      ${st.open.length ? `<p class="vb-extra">noch offen: ${st.open.map(esc).join(", ")}</p>` : ""}</div>`;
+
+  const note = !me ? '<p class="hint">Wähl zuerst aus, wer du im Roster bist. Das merkt sich die App. (Ein Admin kann dein Konto im Tab „Team“ auch fest zuordnen.)</p>'
+    : me === "none" && !linked ? '<p class="hint">Du spielst nicht mit, deshalb gibt es für dich nichts abzustimmen.</p>' : "";
+  return `<section class="panel vb"><div class="panel-head"><h2>Wann könnt ihr?</h2><span class="hint">${votedCount(w)} abgestimmt</span></div>
+    <div class="panel-body">${whoBox(w, me, linked)}${note}
+      <p class="vb-sum"><b>${full}</b> ${full === 1 ? "Tag" : "Tage"} mit mindestens ${FULL} Leuten</p>
+      <div class="vb-grid"><div><div class="vb-axis" aria-hidden="true"><span></span><span>${[12, 14, 16, 18, 20, 22].map((h) => `<i>${h}</i>`).join("")}</span></div>
+        <div class="vb-rows">${rows}</div>
+        <p class="vb-legend">${votes ? '<span><i class="own"></i>dein Zeitraum</span><span><i class="no"></i>du kannst nicht</span><span><i class="todo"></i>fehlt noch</span>' : ""}<span><i class="ok"></i>mindestens ${FULL}</span><span>Zahl = wie viele</span></p></div>
+        ${detail}</div>
+      <p class="hint">Für einen Termin zählst du, wenn du ab dessen Beginn mindestens eine Stunde Zeit hast.</p></div></section>`;
+}
+
+const votedCount = (w) => new Set(Object.values(w.votes || {}).filter((v) => v && votePid(v) && Object.values(v.picks || {}).some((p) => p && p.length)).map(votePid)).size;
+
+// "Du stimmst ab als …" bzw. die Auswahl "Ich bin"
+function whoBox(w, me, linked) {
   const players = S.players.filter((p) => p.status !== "staff").sort((a, b) => a.name.localeCompare(b.name, "de"));
   // Ist das Konto im Tab "Team" fest zugeordnet, gibt es nichts zu wählen. Sonst "Ich bin" als Notlösung:
   // Spieler, die schon einem anderen Konto gehören, lassen sich dort nicht wählen.
   const taken = new Set(Object.values(links()).filter((id) => !isStaff(id)));
-  const who = linked
+  return linked
     ? `<p class="pv-me-fixed">${staff(linked) ? `Du bist als <b>${esc(staffLabel(linked))}</b> eingetragen.` : `Du stimmst ab als <b>${esc(playerName(linked) || "?")}</b>.`}</p>`
     : `<label class="field pv-me"><span>Ich bin</span>
       <select data-change="plan-me" data-week="${esc(w.id)}">
@@ -423,12 +488,17 @@ function votePanel(w) {
         ${players.map((p) => `<option value="${esc(p.id)}"${me === p.id ? " selected" : ""}${taken.has(p.id) ? " disabled" : ""}>${esc(p.name)}${taken.has(p.id) ? " (anderes Konto)" : ""}</option>`).join("")}
         <option value="none"${me === "none" ? " selected" : ""}>Ich spiele nicht mit</option>
       </select></label>`;
+}
+
+// Ältere Umfragen: einzelne Uhrzeiten antippen
+function votePanel(w) {
+  const me = myPlayer(w), linked = myLink();
   let body;
   if (!me) body = '<p class="hint">Wähl zuerst aus, wer du im Roster bist. Das merkt sich die App. (Ein Admin kann dein Konto im Tab „Team“ auch fest zuordnen.)</p>';
   else if (me === "none") body = `<p class="hint">${staff(linked) ? `Als ${esc(staffLabel(linked))} stimmst du nicht mit ab.` : "Du spielst nicht mit, deshalb gibt es für dich nichts abzustimmen."} Unten siehst du, wer wann kann.</p>`;
   else {
     const picks = ((w.votes || {})[uid()] || {}).picks || {};
-    body = isRangeWeek(w) ? rangeVotes(w, picks) : `<div class="pv-days">${(w.days || []).map((day) => {
+    body = `<div class="pv-days">${(w.days || []).map((day) => {
       const mine = picks[day.date] || [];
       const chip = (slot, label, cls = "") => `<button class="chip-btn${cls}" type="button" data-action="plan-pick" data-week="${esc(w.id)}" data-date="${day.date}" data-slot="${slot}" aria-pressed="${mine.includes(slot)}">${label}</button>`;
       return `<div class="pv-day"><div class="pv-label"><b>${esc(dayLabel(day.date))}</b><span class="tag">${esc(kindLabel(day.kind))}</span></div>
@@ -436,27 +506,24 @@ function votePanel(w) {
     }).join("")}</div>
     <p class="hint">Alle Uhrzeiten antippen, zu denen du kannst (mehrere gehen). Gespeichert wird sofort.</p>`;
   }
-  const voted = new Set(Object.values(w.votes || {}).filter((v) => v && votePid(v) && Object.values(v.picks || {}).some((p) => p && p.length)).map(votePid)).size;
-  return `<section class="panel"><div class="panel-head"><h2>Abstimmen</h2><span class="hint">${voted} abgestimmt</span></div>
-    <div class="panel-body">${who}${body}</div></section>`;
+  return `<section class="panel"><div class="panel-head"><h2>Abstimmen</h2><span class="hint">${votedCount(w)} abgestimmt</span></div>
+    <div class="panel-body">${whoBox(w, me, linked)}${body}</div></section>`;
 }
 
 function overviewPanel(w) {
   const days = (w.days || []).map((day) => {
     const st = dayStats(w, day);
-    const range = isRangeWeek(w);
-    const shown = Object.entries(st.slots).filter(([, names]) => !range || names.length);
+    const shown = Object.entries(st.slots);
     const slots = shown.map(([s, names]) => `<div class="ov-slot${names.length >= FULL ? " ok" : ""}">
         <div class="ov-time">${esc(slotLabel(s))} <b>${names.length}</b></div>
         <div class="ov-names">${names.length ? names.map(esc).join(", ") : "–"}</div></div>`).join("");
     const rest = (w.plan || []).some((e) => isRest(e) && e.date === day.date);
     return `<div class="ov-day"><div class="pv-label"><b>${esc(dayLabel(day.date))}</b><span class="tag">${esc(kindLabel(day.kind))}</span>${rest ? '<span class="tag rest">Ruhetag</span>' : ""}</div>
-      ${range && !shown.length ? '<p class="hint">Noch keine Zeiträume.</p>' : `<div class="ov-slots">${slots}</div>`}
-      ${range && st.ranges.length ? `<div class="ov-extra"><span class="muted">Zeiträume:</span> ${st.ranges.map((x) => `${esc(x.name)} ${esc(x.text)}`).join(" · ")}</div>` : ""}
+      <div class="ov-slots">${slots}</div>
       ${st.no.length ? `<div class="ov-extra"><span class="st-x">kann nicht:</span> ${st.no.map(esc).join(", ")}</div>` : ""}
       ${st.open.length ? `<div class="ov-extra muted">noch offen: ${st.open.map(esc).join(", ")}</div>` : ""}</div>`;
   }).join("");
-  return `<section class="panel"><div class="panel-head"><h2>Wer kann wann?</h2><span class="hint">${isRangeWeek(w) ? "pro Uhrzeit: wer ab da mindestens 1 Stunde kann · " : ""}grün = mindestens ${FULL}</span></div>
+  return `<section class="panel"><div class="panel-head"><h2>Wer kann wann?</h2><span class="hint">grün = mindestens ${FULL}</span></div>
     <div class="panel-body ov">${days || '<p class="hint">Keine Tage in dieser Umfrage.</p>'}</div></section>`;
 }
 
@@ -655,6 +722,13 @@ async function savePicks(w, date, picks) {
 export const actions = {
   "plan-create-open": () => { creating = true; changed(); },
   "plan-create-cancel": () => { creating = false; changed(); },
+  // Zeitraum-Umfrage: einen Tag öffnen. Am Handy ins Bild holen, falls die Eingabe darunter nicht zu sehen ist.
+  "plan-day": (el) => {
+    openDay = el.dataset.date;
+    changed();
+    const box = document.getElementById("vb-detail");
+    if (box) box.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  },
   "plan-pick": async (el) => {
     const w = wk(el);
     if (!w || !uid()) return;
