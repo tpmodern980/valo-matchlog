@@ -436,6 +436,10 @@ Neue Spieler auf Probe als **Trial** eintragen: Spieler → „Spieler hinzufüg
 
 Beim Öffnen zeigt ScrimStar die laufende Woche: Bilanz, Winrate, Rundendifferenz und Pistols der Woche, den nächsten Termin (falls ein Wochenplan in der App steht), den Stand der Wochenziele, die Ergebnisse der Woche und bis zu drei Erkenntnisse aus den letzten 30 Tagen. Oben: **„Match eintragen“** und **„Wochenziele“**.
 
+## Match als Bild (seit 25.12.2026)
+
+Auf jeder Match-Seite oben: **„Als Bild teilen“**. Die App zeichnet eine Ergebniskarte (Map, Gegner, Ergebnis, Rundenverlauf, Scoreboard mit MVP). Am Handy öffnet sich das Teilen-Menü (WhatsApp, Discord, Insta), am PC wird das Bild gespeichert. Beim Posten in Discord hängt dieselbe Karte automatisch als Bild am Post. Nichts einzurichten.
+
 ## Ergebnis automatisch in Discord
 
 Unten im Match-Formular steht **„Nach dem Speichern in Discord posten“** (nur, wenn ein Discord-Kanal für Ergebnisse eingetragen ist). Ist es angehakt, geht das Ergebnis beim Speichern direkt raus, in denselben Kanal bzw. Forum-Beitrag wie beim Knopf „In Discord posten“.

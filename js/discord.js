@@ -16,6 +16,7 @@ import { appUrl } from "./auth.js";
 import { weekRecap } from "./recap.js";
 import { goalLines, goalsOf, weekStarted } from "./goals.js";
 import { points } from "./review.js";
+import { matchImage } from "./shareimg.js";
 // Planung: Datums- und Auswertungs-Helfer (Kreis-Import plan.js <-> discord.js ist in Ordnung: beide Seiten
 // benutzen die Funktionen der anderen erst beim Aufruf, nie beim Laden)
 import { lineupOf, lineupNames, kindLabel, isRangeWeek, KIND_LABEL, SLOTS, slotLabel, weekLabel, dayLabel, planLink, linkedMatch, REST, mondayOf } from "./views/plan.js";
@@ -144,13 +145,23 @@ export async function postMatch(m) {
   if (!hook) throw say("Für diese Map ist kein Discord-Kanal eingetragen und es gibt keinen Standard-Kanal (Tab „Team“, nur Admins).");
   const url = hook.url;
   if (S.demo) {
-    console.info("Vorschau: Diese Nachricht ginge an Discord:", buildPost(m));
+    console.info("Vorschau: Diese Nachricht ginge an Discord (mit Ergebniskarte als Bild):", buildPost(m));
     return;
   }
   let res;
   try {
     const query = "?wait=true" + (hook.thread ? "&thread_id=" + hook.thread : "");
-    res = await fetch(url + query, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildPost(m)) });
+    // Seit 25.12.2026 mit der Ergebniskarte als Bild (js/shareimg.js). Klappt das Bild nicht, geht der Post ohne raus.
+    const post = buildPost(m);
+    let img = null;
+    try { img = await matchImage(m); } catch (e) { console.warn("Ergebniskarte:", e); }
+    if (img) {
+      post.embeds[0].image = { url: "attachment://scrimstar-match.png" };
+      const form = new FormData();
+      form.append("payload_json", JSON.stringify(post));
+      form.append("files[0]", img, "scrimstar-match.png");
+      res = await fetch(url + query, { method: "POST", body: form });
+    } else res = await fetch(url + query, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(post) });
   } catch (e) {
     throw say("Discord war nicht erreichbar. Prüf die Verbindung (ein Werbeblocker kann discord.com sperren) und versuch es noch einmal.");
   }

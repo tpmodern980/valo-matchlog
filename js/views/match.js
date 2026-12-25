@@ -10,6 +10,7 @@ import { esc, fmtDate, fmt0, num, pct, toast, isoDate } from "../util.js";
 import { result, roundInfo, rowKey } from "../stats.js";
 import { change } from "../data.js";
 import { buildPost, postMatch, hookFor } from "../discord.js";
+import { shareMatch } from "../shareimg.js";
 import { errorText } from "../auth.js";
 import { hasStrats } from "../strats.js";
 import { stratsLink } from "./strats.js";
@@ -65,6 +66,17 @@ export const actions = {
     if (side !== "atk" && side !== "def") return;
     run(async () => { await change("matches", id, { startSide: side }); toast("Startseite gespeichert."); }, { demoOk: true });
   },
+  // Ergebniskarte als Bild (js/shareimg.js)
+  "md-share": async (el) => {
+    const m = S.matches.find((x) => x.id === el.dataset.id);
+    if (!m || el.disabled) return;
+    el.disabled = true;
+    try {
+      const how = await shareMatch(m);
+      if (how === "downloaded") toast("Bild gespeichert (Downloads).");
+    } catch (e) { toast("Das Bild ließ sich nicht erstellen."); }
+    finally { el.disabled = false; }
+  },
   "dc-open": (el) => { dcOpen = el.dataset.id; changed(); },
   "dc-cancel": () => { dcOpen = null; changed(); },
   "dc-send": async (el) => {
@@ -96,7 +108,7 @@ export function matchView(id) {
     ? `<button class="btn" type="button" data-action="dc-open" data-id="${esc(m.id)}" title="${m.discordAt ? "Schon in Discord gepostet" : "Ergebnis und Scoreboard in euren Discord-Kanal posten"}">${m.discordAt ? "Discord ✓" : "In Discord posten"}</button>` : "";
   const stratsBtn = hasStrats(m.map) ? `<a class="btn" href="${stratsLink(m.map)}" title="Taktiken für ${esc(m.map)} aus eurem Drive-Ordner">Strats ${esc(m.map)}</a>` : "";
   const top = `<div class="detail-top">${back}
-    <div class="detail-btns">${stratsBtn}${dcBtn}<button class="btn" type="button" data-action="mf-edit" data-id="${esc(m.id)}">Bearbeiten</button></div></div>`;
+    <div class="detail-btns"><button class="btn" type="button" data-action="md-share" data-id="${esc(m.id)}" title="Ergebnis als Bild teilen oder speichern">Als Bild teilen</button>${stratsBtn}${dcBtn}<button class="btn" type="button" data-action="mf-edit" data-id="${esc(m.id)}">Bearbeiten</button></div></div>`;
   const head = `<div class="detail-head">
     <div><div class="eyebrow">${esc(m.type || "Match")} · ${esc(d.full)}</div><h1>${esc(m.map || "Map?")}</h1>
       <div class="detail-meta"><span>vs ${esc(m.opponent || "unbekannt")}</span></div></div>

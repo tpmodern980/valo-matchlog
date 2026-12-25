@@ -116,11 +116,12 @@ body::before { background: var(--top); }
 .btn[data-action="logout"] { --ic: var(--i-sign-out); }
 .btn[data-action="plan-lineup"], .btn[data-action="plan-lineup-auto"] { --ic: var(--i-users-three); }
 .btn[data-action="plan-opp"] { --ic: var(--i-crosshair); }
+.btn[data-action="md-share"] { --ic: var(--i-export); }
 .btn[data-action$="-new"]::before, .btn[data-action="plan-create-open"]::before, .btn[data-action="mf-row-add"]::before, .btn[data-action="mf-foe-add"]::before,
 .btn[data-action$="-edit"]::before, .btn[data-action="roster-open"]::before,
 .btn[data-action$="-delete"]::before, .btn[data-action$="-remove"]::before, .btn[data-action="trash-purge"]::before, .btn[data-action="trash-purge-ask"]::before,
 .btn[data-action^="plan-post"]::before, .btn[data-action="scout-post"]::before, .btn[data-action^="dc-"]::before,
-.btn[data-action="mf-scan"]::before, .btn[data-action="mf-save"]::before, .btn[data-action="veto-save"]::before, .btn[data-action="req-ok"]::before,
+.btn[data-action="md-share"]::before, .btn[data-action="mf-scan"]::before, .btn[data-action="mf-save"]::before, .btn[data-action="veto-save"]::before, .btn[data-action="req-ok"]::before,
 .btn[data-action="reload"]::before, .btn[data-action="strats-reload"]::before, .btn[data-action="recheck"]::before, .btn[data-action="pl-relink"]::before,
 .btn[data-action="trash-restore"]::before, .btn[data-action="veto-undo"]::before, .btn[data-action="mf-round-undo"]::before,
 .btn[data-action="logout"]::before, .btn[data-action="plan-lineup"]::before, .btn[data-action="plan-lineup-auto"]::before, .btn[data-action="plan-opp"]::before {
@@ -353,3 +354,10 @@ a:hover > .go { transform: translateX(2px); }
   .vb-form .chip-btn { padding-inline: 10px; font-size: 15px; }
 }
 @media (min-width: 900px) { .vb-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px; } }
+
+/* Match-Seite oben am Handy: "Alle Matches" in einer Zeile, Knöpfe darunter (seit "Als Bild teilen", 25.12.2026) */
+@media (max-width: 640px) {
+  .detail-top { flex-wrap: wrap; }
+  .detail-top .back { white-space: nowrap; }
+  .detail-btns { width: 100%; justify-content: flex-start; }
+}
